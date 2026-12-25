@@ -699,7 +699,7 @@ def mcp():
         method, params, reply = msg["method"], msg.get("params") or {}, None
         if method == "initialize":
             reply = {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
-                     "serverInfo": {"name": "same-page", "version": "0.1.0"}, "instructions": (ROOT / "instructions.md").read_text()}
+                     "serverInfo": {"name": "same-page", "version": "0.1.1"}, "instructions": (ROOT / "instructions.md").read_text()}
         elif method == "tools/list":
             reply = {"tools": [DRAW, READ]}
         elif method == "ping":
