@@ -1,6 +1,6 @@
 # Research notes
 
-Written before the plugin was built, and checked on 24 December 2026. "The prototype" here means `prototype/board.py`, the first board. The plugin has replaced it.
+Written before the plugin was built, and checked on 24 December 2026. "The prototype" here means the first board, a small Python page. The plugin has replaced it, and it has been removed.
 
 ## Two separate problems
 

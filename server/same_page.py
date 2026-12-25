@@ -7,7 +7,7 @@
 
 Boards are JSON files in ~/.same-page/boards (or $SAME_PAGE_DIR). It needs only Python 3.9+.
 """
-import contextlib, fcntl, json, os, re, sys, threading, time, uuid
+import contextlib, fcntl, hashlib, hmac, http.client, json, os, re, secrets, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -401,7 +401,9 @@ def draw(board, args):
         edits, data["edits"] = data["edits"], []
         reply = ["Drawn."]
         if data["count"] == 1:
-            reply.append(f"The page is new: {url(board)} Open it beside the conversation now, or give the person the link once.")
+            reply.append(f"The page is new: {url(board)} Open it beside the conversation now, or give the person the link once." if page_is_ours() else
+                         f"The board is saved, but its page cannot be shown: another program, or an older Same Page, is using port {PORT}. "
+                         "Tell the person once. Closing that program, or setting SAME_PAGE_PORT to another number, fixes it.")
         n = len(on_level(b, level))
         if n > CROWDED and form not in ("compare", "sequence"):
             reply.append(f"This level now has {n} cards, which is crowded. Next time, group related cards inside one card.")
@@ -515,6 +517,35 @@ def url(board):
     return f"http://127.0.0.1:{PORT}/b/{board}"
 
 
+def proof(nonce):
+    """Only this account can read the secret, so only its own page server can answer correctly."""
+    path = STORE / ".secret"
+    with contextlib.suppress(FileExistsError):
+        tmp = STORE / f".secret.{uuid.uuid4().hex}"
+        tmp.touch(mode=0o600)
+        tmp.write_text(secrets.token_hex(32))
+        try:
+            os.link(tmp, path)   # the first process wins, and nobody reads a half-written file
+        finally:
+            tmp.unlink()
+    return hmac.new(path.read_text().encode(), f"{PORT}:{nonce}".encode(), hashlib.sha256).hexdigest()
+
+
+def page_is_ours(tries=6):
+    """Another program or account may hold the port. A board's address is its key, so check before giving it out."""
+    for i in range(tries):
+        nonce = secrets.token_hex(16)
+        try:
+            c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=1)
+            c.request("GET", f"/hello?n={nonce}")
+            return hmac.compare_digest(c.getresponse().read(200), proof(nonce).encode())
+        except (OSError, http.client.HTTPException):
+            time.sleep(.2 if i < tries - 1 else 0)   # the page may still be starting
+        finally:
+            c.close()
+    return False
+
+
 # ---------- Web page ----------
 
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2"}
@@ -546,6 +577,8 @@ class Page(BaseHTTPRequestHandler):
             return self.send(403, {"error": "local use only"})
         path, _, query = self.path.partition("?")
         try:
+            if path == "/hello" and re.fullmatch(r"n=[0-9a-f]{32}", query):
+                return self.send(200, proof(query[2:]).encode(), "text/plain")
             if re.fullmatch(r"/b/[A-Za-z0-9_-]{1,80}", path):
                 return self.send(200, (WEB / "index.html").read_bytes(), TYPES[".html"])
             if m := re.fullmatch(r"/api/([A-Za-z0-9_-]{1,80})", path):

@@ -81,7 +81,7 @@ This used seven conversations, once each. A model reads the board as text, so it
 - The page and its server answer only on your own computer, and refuse requests from other websites.
 - Board files are readable only by your account. A board's address holds a random id, so treat the link as private.
 - App mock-ups run sealed: they cannot reach the board or load anything from outside.
-- **Do not use it on a computer you share with people you do not trust.** Another account there could take the port first and show a false page.
+- **Do not use it on a computer you share with people you do not trust.** Same Page checks that the page is its own before it gives you the link. Another account could still take over the port later, after the session that serves the page ends.
 
 ## How it is built
 
@@ -98,7 +98,7 @@ This used seven conversations, once each. A model reads the board as text, so it
 
 The evaluations use your own Claude account and count against your usage.
 
-`prototype/` and `demo.html` are the first attempts. They are not used any more.
+`demo.html` is a first attempt. It is not used any more.
 
 ## Licence
 

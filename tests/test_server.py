@@ -1,5 +1,5 @@
 """Run: python3 -m unittest discover tests"""
-import json, os, subprocess, sys, tempfile, unittest
+import json, os, subprocess, sys, tempfile, threading, unittest
 from pathlib import Path
 
 os.environ["SAME_PAGE_DIR"] = tempfile.mkdtemp()
@@ -107,6 +107,30 @@ class Board(unittest.TestCase):
         got = [json.loads(l)["result"] for l in run([], "\n".join(json.dumps({"jsonrpc": "2.0", "id": i, "method": m, "params": p}) for i, (m, p) in enumerate(calls))).splitlines()]
         self.assertEqual(["draw", "look"], [t["name"] for t in got[1]["tools"]])
         self.assertEqual([False, True], [got[2]["isError"], got[3]["isError"]])
+
+
+class Link(unittest.TestCase):
+    """The link goes out only when this account's own server holds the port."""
+    def first_draw(self, handler, name):
+        server = sp.Server(("127.0.0.1", 0), handler)
+        old, sp.PORT = sp.PORT, server.server_port
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            return sp.draw(name, {"say": "Hello.", "items": [A]})
+        finally:
+            sp.PORT = old
+            server.shutdown(); server.server_close()
+
+    def test_own_server_gives_the_link(self):
+        self.assertIn("/b/mine", self.first_draw(sp.Page, "mine"))
+
+    def test_other_server_does_not_get_the_link(self):
+        class Fake(sp.Page):
+            def do_GET(self):
+                self.send(200, b"0" * 64, "text/plain")
+        out = self.first_draw(Fake, "fake")
+        self.assertNotIn("/b/fake", out)
+        self.assertIn("port", out)
 
 
 if __name__ == "__main__":
