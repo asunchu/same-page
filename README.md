@@ -78,7 +78,7 @@ This used seven conversations, once each. A model reads the board as text, so it
 ## What is not done
 
 - **Voice calls.** Many turns in a voice call are answered by the voice assistant and never reach the session, so the board misses them. Hooks on voice turns have not been tested.
-- **Other agents.** Only Claude Code is tested. The board is a standard MCP server, so others should be able to use it. [The research notes](docs/research.md) say what each one allows.
+- **Other agents.** Claude Code and Codex are tested. See [Same Page in Codex](docs/codex.md). The board is a standard MCP server, so others should be able to use it. [The research notes](docs/research.md) say what each one allows.
 - **Clicking inside an app mock-up** has not been confirmed.
 - **The model is not fixed.** The drawing uses the model of your session. A separate, cheaper model for drawing has not been tried.
 
@@ -96,7 +96,7 @@ This used seven conversations, once each. A model reads the board as text, so it
 | `server/same_page.py` | The board, the MCP server, the page server and the hooks. Python only. |
 | `instructions.md`, `reminder.md` | What the agent is told at the start, and with each message. |
 | `web/` | The page. `npm install` and `npm run build` rebuild it. A built copy is in `web/dist`. |
-| `evals/run.py` | Scores conversations. |
+| `evals/run.py`, `evals/codex.py` | Score conversations with Claude Code or Codex. |
 | `evals/climb.py` | Compares copies of the plugin and says if one is really better. |
 | `evals/cost.py` | Compares tokens, price and time with and without Same Page. |
 | `evals/where.py` | The "wait, where are we?" test. |
