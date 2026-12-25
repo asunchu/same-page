@@ -4,6 +4,12 @@ A picture that grows while you talk with your agent.
 
 Talking an idea through with an agent is fast. Keeping up with it is hard: the answers are long, and you lose the thread. Same Page keeps one shared picture beside the conversation. **You talk, and the agent draws.** The picture carries the idea, so the replies stay short.
 
+![A long text answer beside a short answer with a picture. Then the picture grows, changes and is corrected as a person asks why AI agents forget.](docs/video/same-page.gif)
+
+**Lost the thread of a long agent answer? Here, one picture grows beside the talk.** The video lasts just over a minute and has no sound. [Download it as MP4](docs/video/same-page.mp4?raw=true).
+
+*The board is the real page. The conversation and its drawings are scripted, with a wait of about 3.6 seconds before each drawing.*
+
 ## Try it
 
 You need Claude Code and Python 3. In Claude Code, on version 2.1.275 or later:
@@ -94,6 +100,7 @@ This used seven conversations, once each. A model reads the board as text, so it
 | `evals/climb.py` | Compares copies of the plugin and says if one is really better. |
 | `evals/cost.py` | Compares tokens, price and time with and without Same Page. |
 | `evals/where.py` | The "wait, where are we?" test. |
+| `docs/video/` | The demo video. `npm install` and `npm run record` there rebuild it. |
 | `tests/` | `python3 -m unittest discover tests` |
 
 The evaluations use your own Claude account and count against your usage.

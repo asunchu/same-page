@@ -1,0 +1,7 @@
+{
+  "name": "same-page-video",
+  "private": true,
+  "type": "module",
+  "scripts": { "record": "node record.mjs" },
+  "devDependencies": { "playwright-core": "^1.50.0" }
+}

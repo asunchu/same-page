@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Same Page demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 720px; overflow: hidden; background: #f4f2ee; color: #1e1e1e; font: 26px/1.35 system-ui, sans-serif; position: relative; }
+  .fade { opacity: 0; transition: opacity .45s; }
+  .fade.on { opacity: 1; }
+  #head { position: absolute; left: 32px; right: 32px; top: 24px; height: 60px; font-size: 38px; font-weight: 700; letter-spacing: -.01em; }
+  #head div { position: absolute; inset: 0; }
+  #long { position: absolute; left: 32px; top: 104px; width: 400px; height: 584px; background: #fff; border: 1px solid #d9d5cc; border-radius: 12px; padding: 0 22px; overflow: hidden; font-size: 19px; line-height: 1.45; color: #444; }
+  #long p { margin-bottom: 14px; }
+  .board { position: absolute; left: 456px; width: 792px; border: 1px solid #d9d5cc; border-radius: 12px; overflow: hidden; background: #fff; }
+  .board iframe { border: 0; display: block; }
+  #demo { top: 24px; height: 664px; }
+  #demo iframe { width: 100%; height: 100%; }
+  #intro { top: 150px; height: 538px; }
+  /* The board needs some height to show its desktop layout, so the small one is scaled down. */
+  #intro iframe { width: 990px; height: 672px; transform: scale(.8); transform-origin: 0 0; }
+  #short { position: absolute; left: 456px; top: 102px; font-size: 28px; font-weight: 600; color: #2f4ac0; }
+  #talk { position: absolute; left: 32px; top: 24px; width: 400px; height: 664px; }
+  .who { font-size: 18px; font-weight: 600; color: #6b675f; margin-bottom: 6px; }
+  #you { font-size: 32px; line-height: 1.25; font-weight: 650; min-height: 200px; }
+  #you span { opacity: 0; } #you span.on { opacity: 1; }
+  #agent { margin-top: 30px; font-size: 27px; min-height: 150px; }
+  #dots { color: #6b675f; }
+  #note { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 20px; border-radius: 10px; background: #4263eb; color: #fff; font-size: 24px; line-height: 1.3; font-weight: 600; }
+  #end { position: absolute; inset: 0; background: #f4f2ee; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 24px; visibility: hidden; }
+  #end.on { visibility: visible; }
+  #end h1 { font-size: 72px; letter-spacing: -.02em; line-height: 1; }
+  #end code { font: 600 28px ui-monospace, Menlo, monospace; background: #1e1e1e; color: #fff; padding: 20px 28px; border-radius: 12px; white-space: nowrap; }
+  #end b { font-size: 34px; } #end small { font-size: 22px; color: #55514a; }
+  #mouse { position: absolute; left: 0; top: 0; width: 30px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
+</style>
+<div id="head"><div id="h1" class="fade">Talking with an agent is fast. Keeping up is hard.</div><div id="h2" class="fade">Same Page: a short answer, and one picture that grows.</div></div>
+<div id="long" class="fade"><div id="roll"></div></div>
+<div id="short" class="fade">Its memory has a fixed size.</div>
+<div id="intro" class="board fade"><iframe></iframe></div>
+<div id="demo" class="board fade"><iframe></iframe></div>
+<div id="talk" class="fade">
+  <div class="who">You</div><div id="you"></div>
+  <div id="agent"><div class="who">Agent</div><div id="reply"></div></div>
+  <div id="note" class="fade"></div>
+</div>
+<div id="end" class="fade">
+  <h1>Same Page</h1>
+  <div>You talk. The agent draws. For software, or any other idea.</div>
+  <code>/plugin install same-page --marketplace asunchu/same-page</code>
+  <b>github.com/asunchu/same-page</b>
+  <small>Free and open source. Needs Claude Code 2.1.275 or later, and Python 3.<br>This talk was scripted. The board is the real one.</small>
+</div>
+<svg id="mouse" viewBox="0 0 24 24"><path d="M4 2l15 12-7 .8 4 7.2-3 1.6-4-7.4L4 21z" fill="#1e1e1e" stroke="#fff" stroke-width="1.5"/></svg>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const LONG = `Great question! There are several reasons why an AI agent can lose track of a long conversation, so let's look at each of them.
+First, an agent works with a context window. This is the amount of text it can take into account at one time. Your messages, its own replies and any files it reads all share that space.
+Next, as the conversation grows, the window fills up. Many tools then replace the older parts with a summary. A summary keeps the main points, but small details can disappear.
+It is also worth knowing that a detail can be missed even when it still fits. Research has found that models can use information at the start and the end of a long text better than information in the middle.
+Then there is the question of mixed signals. If you change your mind, the old decision and the new one may both be in the text.
+Finally, there are several ways to reduce the problem. Would you like me to go through each of them in detail?`;
+  $('roll').innerHTML = LONG.split('\n').map((p) => `<p>${p}</p>`).join('');
+  window.stage = {
+    on: (id, yes = true) => $(id).classList.toggle('on', yes),
+    board: (id, url) => { $(id).firstElementChild.src = url; },
+    roll: (ms) => $('roll').animate([{ transform: 'translateY(20px)' }, { transform: `translateY(${584 - 20 - $('roll').offsetHeight}px)` }], { duration: ms, fill: 'forwards', easing: 'linear' }),
+    say: (words, ms) => {
+      $('reply').textContent = ''; $('agent').style.opacity = 0;
+      $('you').innerHTML = words.split(' ').map((w) => `<span>${w}</span>`).join(' ');
+      const all = [...$('you').children];
+      all.forEach((s, i) => setTimeout(() => s.classList.add('on'), (i * ms) / all.length));
+    },
+    wait: () => { $('agent').style.opacity = 1; $('reply').innerHTML = '<span id="dots">Drawing…</span>'; },
+    reply: (t) => { $('agent').style.opacity = 1; $('reply').textContent = t; },
+    note: (t) => { if (t) $('note').textContent = t; stage.on('note', !!t); },
+    mouse: (x, y) => { $('mouse').style.opacity = x === null ? 0 : 1; if (x !== null) $('mouse').style.transform = `translate(${x - 5}px, ${y - 2}px)`; },
+  };
+</script>
