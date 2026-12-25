@@ -6,6 +6,8 @@ os.environ["SAME_PAGE_DIR"] = tempfile.mkdtemp()
 sys.path.insert(0, str(Path(__file__).parent.parent / "server"))
 import same_page as sp
 
+sp.START = .1   # most tests have no page to wait for
+
 A, B = {"id": "a", "text": "A"}, {"id": "b", "text": "B"}
 
 
@@ -124,40 +126,47 @@ class Ids(unittest.TestCase):
 
 
 class Link(unittest.TestCase):
-    """The link goes out only when this account's own server holds the port."""
-    def first_draw(self, handler, name):
-        server = sp.Server(("127.0.0.1", 0), handler)
-        old, sp.PORT = sp.PORT, server.server_port
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+    """The link goes out only for a page that this account serves."""
+    def first_draw(self, name, handler=None, ours=False):
+        fake = sp.Server(("127.0.0.1", 0), handler or sp.Page)
+        old, sp.PORT, sp.START = sp.PORT, fake.server_port, 2.0
+        threading.Thread(target=fake.serve_forever, daemon=True).start()
+        if ours:
+            threading.Thread(target=sp.host_page, daemon=True).start()
         try:
-            return sp.draw(name, {"say": "Hello.", "items": [A]})
+            return sp.draw(name, {"say": "Hello.", "items": [A]}), fake.server_port
         finally:
-            sp.PORT = old
-            server.shutdown(); server.server_close()
+            sp.PORT, sp.START = old, .1
+            fake.shutdown(); fake.server_close()
+
+    class Old(sp.Page):
+        def do_GET(self):
+            self.send(404, {"error": "not found"})
+
+    class Slow(sp.Page):
+        def do_GET(self):
+            for _ in range(60):
+                try:
+                    self.wfile.write(b"H"); time.sleep(.1)
+                except OSError:
+                    return
 
     def test_own_server_gives_the_link(self):
-        self.assertIn("/b/mine", self.first_draw(sp.Page, "mine"))
-
-    def test_slow_server_cannot_hold_up_the_board(self):
-        class Slow(sp.Page):
-            def do_GET(self):
-                for _ in range(60):
-                    try:
-                        self.wfile.write(b"H"); time.sleep(.1)
-                    except OSError:
-                        return
-        start = time.monotonic()
-        self.assertNotIn("/b/slow", self.first_draw(Slow, "slow"))
-        self.assertLess(time.monotonic() - start, 4)
+        out, port = self.first_draw("mine")
+        self.assertIn(f":{port}/b/mine", out)
 
     def test_other_server_does_not_get_the_link(self):
-        class Fake(sp.Page):
-            def do_GET(self):
-                self.send(200, b"0" * 64, "text/plain")
-        out = self.first_draw(Fake, "fake")
-        self.assertNotIn("/b/fake", out)
-        self.assertIn("port", out)
+        self.assertNotIn("/b/fake", self.first_draw("fake", self.Old)[0])
 
+    def test_slow_server_cannot_hold_up_the_board(self):
+        start = time.monotonic()
+        self.assertNotIn("/b/slow", self.first_draw("slow", self.Slow)[0])
+        self.assertLess(time.monotonic() - start, 4)
+
+    def test_moves_past_an_older_version(self):
+        out, port = self.first_draw("past", self.Old, ours=True)
+        self.assertIn("/b/past", out)
+        self.assertNotIn(f":{port}/", out)
 
 if __name__ == "__main__":
     unittest.main()
