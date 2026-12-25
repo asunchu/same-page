@@ -1,0 +1,471 @@
+[
+ {
+  "id": "first-mortgage",
+  "tests": "The agent explains from its own knowledge; an offers comparison starts, then the talk goes back to the explanation and back to the offers; a one-line factual question draws nothing",
+  "turns": [
+   {
+    "say": "So we're, um, looking at buying our first place and I've just been nodding along at the bank. How does a mortgage actually work? Like, where does the money go each month?",
+    "draw": true,
+    "forms": [
+     "workflow",
+     "map",
+     "timeline",
+     "sketch",
+     "compare"
+    ]
+   },
+   {
+    "say": "Okay. So why's it nearly all interest at the start, then?",
+    "draw": true,
+    "forms": [
+     "timeline",
+     "compare",
+     "workflow",
+     "map",
+     "sketch",
+     "chart"
+    ]
+   },
+   {
+    "say": "What does A P R stand for, again?",
+    "draw": false
+   },
+   {
+    "say": "Right, so we've got two offers. The building society one's fixed for five years, that's fourteen hundred a month. And the bank's is a tracker, so it's twelve fifty now, but it goes up and down with the bass rate.",
+    "draw": true,
+    "forms": [
+     "compare",
+     "map",
+     "chart"
+    ]
+   },
+   {
+    "say": "Hang on, back to how it works for a minute. What if we paid, like, an extra hundred a month?",
+    "draw": true,
+    "forms": [
+     "timeline",
+     "compare",
+     "workflow",
+     "map",
+     "sketch",
+     "chart"
+    ]
+   },
+   {
+    "say": "Hm, okay. Oh, and going back to the two offers, I read it wrong, the tracker's thirteen ten, not twelve fifty. And there's no fee to leave that one.",
+    "draw": true,
+    "forms": [
+     "compare",
+     "map",
+     "chart"
+    ]
+   }
+  ],
+  "must_show": [
+   "Each monthly payment covers interest and also pays back part of the loan.",
+   "Interest is charged on what is still owed, so early payments are mostly interest.",
+   "Paying extra shrinks the loan sooner, so less interest is paid overall.",
+   "The building society offer is fixed for five years at £1,400 a month.",
+   "The bank's tracker is £1,310 a month now and moves with the base rate.",
+   "The tracker has no fee to leave."
+  ]
+ },
+ {
+  "id": "brick-bread",
+  "tests": "The agent explains why bread rises and what cold does; a joke draws nothing; a user edit contradicts the spoken rise time and later talk relies on it; the agent's own plan goes on the page",
+  "turns": [
+   {
+    "say": "My bread keeps coming out like a brick. Why does bread rise at all? Like, what's actually going on in there?",
+    "draw": true,
+    "forms": [
+     "workflow",
+     "map",
+     "sketch",
+     "sequence",
+     "timeline"
+    ]
+   },
+   {
+    "say": "Ha, my husband used the last one as a door stop. It's still there.",
+    "draw": false
+   },
+   {
+    "say": "So what if the kitchen's really cold? Cause ours is like fifteen degrees in the morning.",
+    "draw": true,
+    "forms": [
+     "compare",
+     "workflow",
+     "map",
+     "timeline",
+     "sketch"
+    ]
+   },
+   {
+    "say": "Right. So what I do is, I mix it at seven, then it gets an hour to rise, then I shape it, and it's in the oven at nine.",
+    "draw": true,
+    "forms": [
+     "timeline",
+     "workflow"
+    ]
+   },
+   {
+    "say": "Oh, and I need it for ten minutes, by hand, before it goes off to rise. I forgot that bit.",
+    "draw": true,
+    "forms": [
+     "timeline",
+     "workflow"
+    ],
+    "edit": {
+     "match": "\\b(1|one|an|60)[\\s-]*(hours?|hrs?|h|min(ute)?s?)\\b",
+     "to": "First rise, 3 hours"
+    }
+   },
+   {
+    "say": "So with the longer rise it's not gonna be ready for the oven at nine any more, is it. What would you do, if I want it on the table by one?",
+    "draw": true,
+    "forms": [
+     "timeline",
+     "workflow"
+    ]
+   }
+  ],
+  "must_show": [
+   "Yeast makes gas in the dough.",
+   "The stretchy dough traps the gas, and that makes it rise.",
+   "A cold kitchen slows the yeast, so the rise takes longer.",
+   "The dough is kneaded by hand for ten minutes before it rises.",
+   "The first rise is three hours, not one hour.",
+   "There is a suggested schedule that has the bread ready by one o'clock."
+  ]
+ },
+ {
+  "id": "festival-tickets",
+  "tests": "A technical design with more than ten parts; detail inside one part; agreement draws nothing; a what-if question and the agent's own proposal go on the page",
+  "turns": [
+   {
+    "say": "So we're doing the ticket system for the festival. There's the website and the phone app, and they both go through a gateway. And behind that there's a login service, an orders service, and a seats service. Orders has got its own database, and so has seats.",
+    "draw": true,
+    "forms": [
+     "architecture",
+     "map"
+    ]
+   },
+   {
+    "say": "Then when somebody pays, orders calls the payment company, that's outside, not ours. And then it puts a message on a queue, and there's an email worker that picks that up and sends the ticket. Oh, and there's a cash in front of the seats database, cause everyone's just hammering refresh.",
+    "draw": true,
+    "forms": [
+     "architecture",
+     "map",
+     "workflow",
+     "sequence"
+    ]
+   },
+   {
+    "say": "So inside the seats service, it's kind of three bits. One holds a seat for you for ten minutes, one's like a timer that lets go of old holds, and one marks it as sold. The holds only live in the cache, and it's only the sold ones that get written to the database.",
+    "draw": true,
+    "forms": [
+     "architecture",
+     "map",
+     "workflow"
+    ]
+   },
+   {
+    "say": "Yeah, exactly.",
+    "draw": false
+   },
+   {
+    "say": "What happens if two people go for the same seat at the same second, though?",
+    "draw": true,
+    "forms": [
+     "sequence",
+     "workflow",
+     "timeline",
+     "map"
+    ]
+   },
+   {
+    "say": "Okay, that makes sense. And then it opens at nine in the morning and we'll get, like, forty thousand people all at once. What would you do about that?",
+    "draw": true,
+    "forms": [
+     "architecture",
+     "workflow",
+     "map",
+     "sequence",
+     "compare"
+    ]
+   }
+  ],
+  "must_show": [
+   "The website and the phone app both go through the gateway to the services behind it.",
+   "Orders calls an outside payment company.",
+   "Orders puts a message on a queue, and an email worker picks it up and sends the ticket.",
+   "The seats service holds a seat for ten minutes, releases old holds, and marks seats as sold.",
+   "Holds are kept in the cache, and sold seats are written to the database.",
+   "When two people go for the same seat, only one of them gets it.",
+   "There is a suggestion for coping with forty thousand people arriving at nine."
+  ]
+ },
+ {
+  "id": "sisters-wedding",
+  "tests": "A rambling turn with many facts; a return to the costs after the running order; a user edit contradicts the spoken order and later talk relies on it; a big change removes several things; a joke draws nothing",
+  "turns": [
+   {
+    "say": "Okay so my sister's getting married, June the eighth, in my parents' field, and there's a hundred and twenty people coming, and we need a marquee, that's three grand, and a hog roast, that's eighteen hundred, and my cousin's band, they're four hundred, and loos, god, portable loos, that's six fifty, and nobody's thought about parking, and it's eight thousand all in, that's the budget, and grandad can't do grass in his wheelchair so there's gotta be some kind of path.",
+    "draw": true,
+    "forms": [
+     "map",
+     "compare"
+    ]
+   },
+   {
+    "say": "And then the day itself. So the ceremony's at one, food at three, speeches at five, the band's on from seven, and everyone's gotta be out by eleven cause of the neighbours.",
+    "draw": true,
+    "forms": [
+     "timeline",
+     "workflow"
+    ]
+   },
+   {
+    "say": "Ha, my uncle reckons we should just charge people on the door.",
+    "draw": false
+   },
+   {
+    "say": "Going back to the costs for a sec, the marquee's actually three and a half, not three.",
+    "draw": true,
+    "forms": [
+     "map",
+     "compare",
+     "chart"
+    ],
+    "edit": {
+     "match": "speech",
+     "to": "Speeches, 2:30, before the food"
+    }
+   },
+   {
+    "say": "So with the speeches being before the food now, I think grandad goes first, and then my sister, and nobody else, or they'll all be starving.",
+    "draw": true,
+    "forms": [
+     "timeline",
+     "workflow"
+    ]
+   },
+   {
+    "say": "Okay, so, um, forget the field. They've had enough. No marquee, no hog roast, no loos, no path, none of it. They're having the big room at the Crown instead, it's twenty two hundred and that's with the food, but it only takes seventy. Same day, same times, and the band's still on.",
+    "draw": true,
+    "forms": [
+     "map",
+     "compare",
+     "timeline",
+     "chart"
+    ]
+   }
+  ],
+  "must_show": [
+   "The wedding is on 8 June at the Crown.",
+   "The room costs £2,200 and that includes the food.",
+   "There is room for seventy people.",
+   "The speeches come before the food, not after it.",
+   "Grandad speaks first, then the sister.",
+   "The cousin's band is still playing.",
+   "The marquee, the hog roast and the portable loos are no longer part of the plan."
+  ]
+ },
+ {
+  "id": "two-kinds-of-busy",
+  "tests": "A vague idea with no obvious structure; a request to repeat draws nothing; the agent's own suggestion goes on the page",
+  "turns": [
+   {
+    "say": "This is gonna sound a bit woolly. I keep thinking there's, like, two sorts of busy. There's the busy where you're getting somewhere, and then there's a busy that's, um, kind of hiding. And from the outside you can't tell which is which.",
+    "draw": true,
+    "forms": [
+     "map",
+     "compare",
+     "sketch"
+    ]
+   },
+   {
+    "say": "And the weird thing is the hiding one feels better. While you're doing it, I mean. Cause you get all the little ticks. And the real one mostly just feels like being bad at something.",
+    "draw": true,
+    "forms": [
+     "map",
+     "compare",
+     "sketch"
+    ]
+   },
+   {
+    "say": "Wait, sorry, say that again?",
+    "draw": false
+   },
+   {
+    "say": "Mm. And I think what tips me over into the hiding one is, I get scared somebody's gonna judge the thing. Like, I've been tidying my notes for the book for three months, and I haven't written a single chapter.",
+    "draw": true,
+    "forms": [
+     "map",
+     "compare",
+     "workflow",
+     "sketch"
+    ]
+   },
+   {
+    "say": "So what would you do? If you were me, like, on Monday morning.",
+    "draw": true,
+    "forms": [
+     "workflow",
+     "timeline",
+     "map",
+     "compare",
+     "sketch"
+    ]
+   }
+  ],
+  "must_show": [
+   "There are two kinds of busy: one that gets somewhere and one that is hiding.",
+   "The two kinds look the same from the outside.",
+   "The hiding kind feels better at the time because of the small ticks.",
+   "The real kind often feels like being bad at something.",
+   "Fear of being judged pushes the person into the hiding kind.",
+   "They have tidied book notes for three months without writing a chapter.",
+   "There is a suggestion for what to do on Monday."
+  ]
+ },
+ {
+  "id": "cold-semi",
+  "tests": "The agent explains a heat pump; a rambling turn about the house; a user edit contradicts what was said and a why question relies on it; a stray question draws nothing; a return to the quotes",
+  "turns": [
+   {
+    "say": "So the boiler's on its last legs and everybody keeps saying get a heat pump. How does a heat pump actually work? Like, how d'you get heat out of cold air?",
+    "draw": true,
+    "forms": [
+     "workflow",
+     "map",
+     "sketch",
+     "architecture"
+    ]
+   },
+   {
+    "say": "Huh, okay. So our house, right, it's a nineteen thirties semi, three bedrooms, single glazing at the back, the loft's insulated but the walls aren't, the radiators are tiny, boiler's twenty two years old, gas is about a hundred and forty a month, my mum's in the downstairs room and she's always freezing, and there's a side passage, like a metre wide, and that's the only place the box could go.",
+    "draw": true,
+    "forms": [
+     "map",
+     "sketch"
+    ]
+   },
+   {
+    "say": "And I've had quotes. A new boiler's twenty eight hundred. The heat pump's eleven thousand, but there's a grant for seven and a half, so it's three and a half that we'd actually pay.",
+    "draw": true,
+    "forms": [
+     "compare",
+     "map",
+     "chart"
+    ],
+    "edit": {
+     "match": "\\bwalls?\\b",
+     "to": "Walls insulated last year"
+    }
+   },
+   {
+    "say": "Is that grant a Wales thing as well, or just England?",
+    "draw": false
+   },
+   {
+    "say": "Okay good. So with the walls already done, why would the small radiators still be a problem?",
+    "draw": true,
+    "forms": [
+     "workflow",
+     "map",
+     "compare",
+     "sketch"
+    ]
+   },
+   {
+    "say": "Right, that makes sense. Oh, back to the quotes a sec, the boiler's actually thirty two hundred, cause they've gotta move a pipe.",
+    "draw": true,
+    "forms": [
+     "compare",
+     "map",
+     "chart"
+    ]
+   }
+  ],
+  "must_show": [
+   "A heat pump moves heat from the outside air into the house, using electricity.",
+   "The walls are already insulated.",
+   "The radiators are small.",
+   "A heat pump runs radiators at a lower temperature than a boiler, so small ones may not give out enough heat.",
+   "The new boiler costs £3,200.",
+   "The heat pump costs £3,500 after the grant."
+  ]
+ },
+ {
+  "id": "food-bank-changes",
+  "tests": "A process that runs today, then what is added, changed and removed while the rest stays; monthly numbers; agreement draws nothing; a phone form that suits a clickable screen; a return to the process with one more addition",
+  "turns": [
+   {
+    "say": "So the food bank, this is how it runs at the moment. People ring up, and Carol writes it down in a paper book, and then she reads the book out to the packers, and they make up the bags, and then people come and collect from the hall. And there's a stock spreadsheet that Carol does on Fridays.",
+    "draw": true,
+    "forms": [
+     "workflow",
+     "map",
+     "architecture",
+     "sequence"
+    ]
+   },
+   {
+    "say": "And we wanna change it. So the paper book's going, that's gone completely. Instead there's a form people fill in on their phone, and that goes on a shared list the packers can see. People can still ring up, Carol just types it on the list for them. And the stock spreadsheet gets done every day, not just Fridays. Packing and collecting from the hall, that all stays as it is.",
+    "draw": true,
+    "forms": [
+     "workflow",
+     "map",
+     "architecture"
+    ],
+    "changes": [
+     "new",
+     "changed",
+     "going"
+    ]
+   },
+   {
+    "say": "Cause the numbers are mad. Carol counted up the bags. January was forty, February was fifty five, March was ninety, and then April was a hundred and thirty.",
+    "draw": true,
+    "forms": [
+     "chart",
+     "compare"
+    ]
+   },
+   {
+    "say": "I know, right? It's a lot.",
+    "draw": false
+   },
+   {
+    "say": "So the form, on the phone. At the top it says how many people are in your house, with a plus and a minus. Then some boxes you tick for stuff you can't eat, then you pick a day. And then a big green button at the bottom that says send, and when you press it, it just says thanks, see you on whatever day.",
+    "draw": true,
+    "forms": [
+     "screen",
+     "sketch"
+    ]
+   },
+   {
+    "say": "Oh, and going back to how it's all gonna run, there's another new bit. We've got two drivers now, so they'll take bags out to people who can't get to the hall.",
+    "draw": true,
+    "forms": [
+     "workflow",
+     "map",
+     "architecture"
+    ],
+    "changes": [
+     "new"
+    ]
+   }
+  ],
+  "must_show": [
+   "People can still ring up, and Carol adds them to the shared list.",
+   "The packers still make up the bags, and people can still collect from the hall.",
+   "The paper book is being removed.",
+   "A phone form is new, and it feeds a shared list that the packers can see.",
+   "The stock spreadsheet is now done every day.",
+   "Bags went up from 40 in January to 130 in April.",
+   "Two drivers will deliver to people who can't get to the hall."
+  ]
+ }
+]

@@ -1,0 +1,328 @@
+[
+  {
+    "id": "moving-house",
+    "tests": "Dated steps stay in order; an interruption draws nothing; the move date is corrected",
+    "turns": [
+      {
+        "say": "So um, we finally got a date for the move, it's the fourteenth of March. And, like, before that we've gotta give notice on the flat, that's by the end of January, and the movers need booking in, I dunno, early February I think.",
+        "draw": true,
+        "forms": [
+          "timeline"
+        ]
+      },
+      {
+        "say": "Hang on a second, there's someone at the door.",
+        "draw": false
+      },
+      {
+        "say": "Right, sorry, I'm back. So that'll save us a bit. Um, then packing. Books and winter stuff we can start from like mid February, and the kitchen goes last, so only in the final week before we go.",
+        "draw": true,
+        "forms": [
+          "timeline"
+        ],
+        "edit": {
+          "match": "mover|removal",
+          "to": "Borrow Dan's van, early February"
+        }
+      },
+      {
+        "say": "Oh no, wait, the landlord's just emailed. Keys aren't ready till the twenty first. So it's the twenty first of March now, not the fourteenth. The notice bit stays the same though.",
+        "draw": true,
+        "forms": [
+          "timeline"
+        ]
+      }
+    ],
+    "must_show": [
+      "The move is on 21 March.",
+      "Notice on the flat is due by the end of January.",
+      "Packing books and winter things starts in mid February.",
+      "The kitchen is packed in the final week before the move."
+    ]
+  },
+  {
+    "id": "school-fair",
+    "tests": "Loosely related ideas grow as connected branches; small talk draws nothing; a user edit is kept",
+    "turns": [
+      {
+        "say": "I'm sort of in charge of the school summer fair, which, help. It's meant to raise money for the new playground. And there's the food side, and games, and then volunteers, which is really what everything hangs off, cause without people nothing runs.",
+        "draw": true,
+        "forms": [
+          "map"
+        ]
+      },
+      {
+        "say": "So food, we've got the barbecue and a cake stall. The barbecue's the hard one, it needs like six people and a, what is it, a food high jean certificate.",
+        "draw": true,
+        "forms": [
+          "map"
+        ]
+      },
+      {
+        "say": "Ha, yeah. My sister ran it last year and she said never again.",
+        "draw": false
+      },
+      {
+        "say": "And then games, so there's a raffle and a bouncy castle. The castle needs its own insurance, which is annoying. The raffle's actually the thing that makes the most money.",
+        "draw": true,
+        "forms": [
+          "map"
+        ],
+        "edit": {
+          "match": "cake|bake",
+          "to": "Cake stall, run by Year 6"
+        }
+      }
+    ],
+    "must_show": [
+      "The fair raises money for the new playground.",
+      "Both food and games depend on volunteers.",
+      "The barbecue needs about six people and a food hygiene certificate.",
+      "The bouncy castle needs its own insurance.",
+      "The raffle makes the most money."
+    ]
+  },
+  {
+    "id": "bike-repairs",
+    "tests": "A process with choices; a dropped fee is removed rather than left beside the new rule; thanks draws nothing",
+    "turns": [
+      {
+        "say": "Okay so when someone brings a bike into the shop, we have a look at it first, and if it's a quick thing, like a puncher, we just do it while they wait. If it's bigger we write them a quote, and then they've gotta say yes before we touch it.",
+        "draw": true,
+        "forms": [
+          "workflow"
+        ]
+      },
+      {
+        "say": "And if they say no, I guess, um, they just take the bike home and we charge them a tenner for the look.",
+        "draw": true,
+        "forms": [
+          "workflow"
+        ]
+      },
+      {
+        "say": "Actually no, scrap the tenner, people hated that. Looking's free. But if they do say yes, we take half up front, and then we order the parts.",
+        "draw": true,
+        "forms": [
+          "workflow"
+        ]
+      },
+      {
+        "say": "Perfect, thank you, that's really helpful.",
+        "draw": false
+      }
+    ],
+    "must_show": [
+      "Every bike is looked at first, and the look is free.",
+      "Quick fixes such as a puncture are done while the customer waits.",
+      "Bigger jobs get a quote that the customer must accept before work starts.",
+      "If the customer says no, they take the bike home.",
+      "If the customer says yes, they pay half up front before parts are ordered."
+    ]
+  },
+  {
+    "id": "family-photos",
+    "tests": "Parts of a system, then a shift to who asks whom in what order; a quick yes draws nothing",
+    "turns": [
+      {
+        "say": "I've got this little family photo thing I'm building. So there's the phone app, and a server at home, well, it's a mini PC under the stairs, and the photos sit on a big drive plugged into that. And then there's a small database for who's in which picture.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map"
+        ]
+      },
+      {
+        "say": "And a copy goes off to cloud storage every night, because, you know, if the house burns down. Just the photos though, not the database.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map"
+        ]
+      },
+      {
+        "say": "What I keep getting muddled on is what actually happens when my mum adds a photo. Like, her phone asks the server, is this one new, and the server checks with the database, and says yeah go on, and then the phone sends the full thing. And the server says got it, and only then does the phone delete its copy.",
+        "draw": true,
+        "forms": [
+          "sequence",
+          "workflow"
+        ]
+      },
+      {
+        "say": "Mm, yeah. That's it.",
+        "draw": false
+      }
+    ],
+    "must_show": [
+      "The phone asks the server whether a photo is new.",
+      "The server checks with the database before it answers.",
+      "The phone sends the full photo after the server says to go ahead.",
+      "The phone deletes its copy only after the server confirms it has the photo."
+    ]
+  },
+  {
+    "id": "childcare-options",
+    "tests": "Options side by side; a third option joins; an unrelated question draws nothing; a user edit and a correction are kept",
+    "turns": [
+      {
+        "say": "We're going round in circles about childcare. There's the nursery by the station, that's eleven hundred a month and it's open till six. And then there's a childminder, Rosa, she's nine hundred, but she finishes at half four.",
+        "draw": true,
+        "forms": [
+          "compare"
+        ]
+      },
+      {
+        "say": "Random one, sorry, my kid's asking. How far away is the moon?",
+        "draw": false
+      },
+      {
+        "say": "Yeah, she came back to me on that. Um, so the other thing is being ill. If Rosa's ill we've got nobody, whereas the nursery always has cover. And my mother in law's offering two days a week for free, which, hmm, I suppose that's a third option.",
+        "draw": true,
+        "forms": [
+          "compare"
+        ],
+        "edit": {
+          "match": "\\b900\\b|nine hundred",
+          "to": "£850 a month, finishes 4:30"
+        }
+      },
+      {
+        "say": "Oh, and I got that wrong, the nursery's open till half six, not six. Which kind of changes things.",
+        "draw": true,
+        "forms": [
+          "compare"
+        ]
+      }
+    ],
+    "must_show": [
+      "The nursery costs £1,100 a month.",
+      "The nursery is open until 6:30.",
+      "Rosa finishes at 4:30.",
+      "There is no cover when Rosa is ill, but the nursery always has cover.",
+      "The mother-in-law can do two days a week for free."
+    ]
+  },
+  {
+    "id": "narrow-kitchen",
+    "tests": "A room layout keeps things in the right places, and an item moves when the person changes their mind",
+    "turns": [
+      {
+        "say": "So the kitchen, it's a long thin room, door at one end, window at the far end. And the sink's under the window, that's staying cause of the pipes.",
+        "draw": true,
+        "forms": [
+          "sketch"
+        ]
+      },
+      {
+        "say": "I want the fridge right by the door, on the left as you come in, so the kids can grab stuff without walking through. And then the cooker sort of halfway along the left wall.",
+        "draw": true,
+        "forms": [
+          "sketch"
+        ]
+      },
+      {
+        "say": "Hmm. Do you reckon that's normal, having a fridge by the door?",
+        "draw": null
+      },
+      {
+        "say": "No, actually, put it on the right, cause it'd cover the light switch on the left. Still by the door. And then there's room for a little fold down table on the right too, just past the fridge.",
+        "draw": true,
+        "forms": [
+          "sketch"
+        ]
+      }
+    ],
+    "must_show": [
+      "The kitchen is long and thin, with the door at one end and the window at the other.",
+      "The sink is under the window.",
+      "The fridge is by the door on the right side.",
+      "The cooker is about halfway along the left wall.",
+      "A fold-down table is on the right wall, just past the fridge."
+    ]
+  },
+  {
+    "id": "lighthouse-story",
+    "tests": "Characters and their ties, then a shift to the order of events; one event moves earlier",
+    "turns": [
+      {
+        "say": "I've got this idea for a story. There's a lighthouse keeper, Edda, and her brother Tom, who goes missing, and then the new doctor in the village who, um, secretly knew Tom. And Edda doesn't trust the doctor but she sort of needs her.",
+        "draw": true,
+        "forms": [
+          "map"
+        ]
+      },
+      {
+        "say": "Oh, and the doctor owes Tom money. That's the secret, that's why she came to the village at all.",
+        "draw": true,
+        "forms": [
+          "map"
+        ]
+      },
+      {
+        "say": "Yeah, that's better. Okay so what order does it all go in. Tom disappears in the autumn storm, then the doctor turns up in winter, Edda finds the letters in spring, and then it all comes out at the mid summer party.",
+        "draw": true,
+        "forms": [
+          "timeline"
+        ],
+        "edit": {
+          "match": "edda|keeper",
+          "to": "Edda, retired lighthouse keeper"
+        }
+      },
+      {
+        "say": "Wait, no, the doctor should get there before the storm. Like late summer. So she's already there when he vanishes. That's way creepier.",
+        "draw": true,
+        "forms": [
+          "timeline"
+        ]
+      }
+    ],
+    "must_show": [
+      "The doctor arrives in late summer, before Tom disappears.",
+      "Tom disappears in the autumn storm.",
+      "Edda finds the letters in spring.",
+      "Everything comes out at the midsummer party."
+    ]
+  },
+  {
+    "id": "bad-sleep",
+    "tests": "A greeting draws nothing; causes that feed each other; one suspected cause is ruled out",
+    "turns": [
+      {
+        "say": "Hiya, can you hear me alright? I'm just making a tea.",
+        "draw": false
+      },
+      {
+        "say": "So, I'm sleeping terribly. I think it's coffee after lunch, and my phone in bed, and then cause I'm knackered I skip my walk, and then I sleep even worse. So it's sort of a circle.",
+        "draw": true,
+        "forms": [
+          "map",
+          "workflow"
+        ]
+      },
+      {
+        "say": "And it's worse before work days. I've got the early shift Mondays and Thursdays, so the night before I go to bed at nine and just lie there, worrying about not sleeping.",
+        "draw": true,
+        "forms": [
+          "map",
+          "workflow"
+        ]
+      },
+      {
+        "say": "You know what, I don't think it is the coffee. I stopped for a week and nothing changed. The phone's definitely one though.",
+        "draw": true,
+        "forms": [
+          "map",
+          "workflow"
+        ]
+      }
+    ],
+    "must_show": [
+      "Using the phone in bed makes sleep worse.",
+      "Being tired leads to skipping the walk, which makes sleep worse again.",
+      "Early shifts are on Mondays and Thursdays.",
+      "An early bedtime before those shifts leads to lying awake and worrying.",
+      "Coffee is no longer shown as a cause of the bad sleep."
+    ]
+  }
+]

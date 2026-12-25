@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living map demo: one project, two levels, one change</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #eef1f4; --panel: #ffffff; --ink: #17212b; --soft: #52606d; --line: #cfd6dd;
+  --wait: #2b4c7e; --on-wait: #ffffff; --later: #d5e8dc; --later-edge: #3f7d5a; --later-ink: #1d4a33;
+  --risk: #a8401c; --risk-bg: #fbe9e2; --focus: #1f6feb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #11171d; --panel: #1a222a; --ink: #e8edf2; --soft: #a3b0bc; --line: #35414d;
+    --wait: #7fa6dd; --on-wait: #0d1a2b; --later: #20392c; --later-edge: #6fb58d; --later-ink: #c4e6d2;
+    --risk: #f0946f; --risk-bg: #3a221a; --focus: #79b0ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 40px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; font-weight: 600; text-wrap: balance; }
+h2 { font-size: 16px; margin: 0; font-weight: 600; }
+.note { margin: 0 0 20px; color: var(--soft); max-width: 75ch; font-size: 15px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; align-items: start; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+button { font: inherit; font-size: 15px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; min-height: 40px; cursor: pointer; }
+button:hover { border-color: var(--soft); }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button[aria-pressed="true"], button[aria-current="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button.main { background: var(--ink); color: var(--panel); border-color: var(--ink); width: 100%; text-align: left; padding: 11px 14px; }
+[hidden] { display: none !important; }
+
+.bar-top { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; margin-bottom: 14px; }
+.pick { display: flex; align-items: center; gap: 6px; }
+.pick span { font-size: 14px; color: var(--soft); }
+.stage { height: 446px; position: relative; }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); text-align: center; padding: 20px; }
+
+/* Hundred-foot view */
+#far { position: absolute; inset: 0; }
+#wires { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--soft); }
+#wires path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+#wires path.new { color: var(--later-edge); stroke-dasharray: 5 4; stroke-width: 2; }
+.part { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; position: absolute; width: 27%; min-height: 92px; text-align: left; padding: 10px 12px; background: var(--panel); border: 1.5px solid var(--soft); border-radius: 8px; line-height: 1.3; opacity: 0; transition: opacity .4s; }
+.part.on { opacity: 1; }
+.part b { display: block; font-weight: 600; font-size: 15px; }
+.part small { display: block; font-size: 13px; color: var(--soft); margin-top: 3px; }
+.part.hot { background: var(--wait); border-color: var(--wait); color: var(--on-wait); }
+.part.hot small { color: inherit; }
+.part.plan { background: var(--later); border: 2px dashed var(--later-edge); color: var(--later-ink); }
+.part.plan small { color: inherit; }
+.part.scope { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--later-edge); }
+.part.locked { border-style: dotted; }
+div.part { cursor: default; }
+
+/* Ground view */
+.total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; min-height: 40px; }
+.total strong { font-size: 28px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.total span { color: var(--soft); }
+.chart { position: relative; padding-top: 32px; }
+.zone { position: absolute; top: 32px; bottom: 26px; right: 0; background: var(--later); opacity: .35; transition: left .6s ease; }
+.reply { position: absolute; top: 0; bottom: 26px; border-left: 2px solid var(--ink); transition: left .6s ease; pointer-events: none; }
+.reply b { position: absolute; top: 0; right: 7px; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.reply.flip b { right: auto; left: 7px; }
+.row { position: relative; height: 80px; border-top: 1px solid var(--line); }
+.row-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 40px; position: relative; z-index: 2; }
+.name { font-size: 15px; white-space: nowrap; background: var(--panel); border-radius: 4px; padding-right: 6px; }
+.name em { font-style: normal; color: var(--soft); font-variant-numeric: tabular-nums; }
+.move { font-size: 13px; min-height: 32px; padding: 3px 9px; background: var(--panel); }
+.bar { position: absolute; top: 42px; height: 30px; border-radius: 5px; background: var(--wait); border: 1px solid transparent; transition: left .6s ease, background-color .3s; }
+.bar.after { background: var(--later); border-color: var(--later-edge); }
+.bar.risk { background: var(--risk-bg); border-color: var(--risk); }
+.bar.can { box-shadow: inset 0 0 0 2px var(--panel), 0 0 0 2px var(--later-edge); }
+.bar.live { cursor: grab; touch-action: none; }
+.bar.drag { transition: none; cursor: grabbing; z-index: 5; }
+.axis { height: 26px; position: relative; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+.axis span { position: absolute; top: 4px; transform: translateX(-50%); }
+.axis span:first-child { transform: none; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--soft); margin-top: 14px; min-height: 24px; }
+.key i { display: inline-block; width: 18px; height: 11px; border-radius: 3px; margin-right: 6px; border: 1px solid transparent; }
+
+.talk { display: flex; flex-direction: column; gap: 12px; }
+.log { display: flex; flex-direction: column; gap: 10px; height: 330px; overflow-y: auto; padding-right: 4px; }
+.log p { margin: 0; }
+.who { font-size: 13px; color: var(--soft); display: block; }
+.log .you { background: var(--page); border-radius: 8px; padding: 8px 11px; }
+.log .now { text-decoration: underline; text-decoration-color: var(--soft); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.prompt { margin: 0; padding: 10px 12px; border: 1px solid var(--later-edge); background: var(--later); color: var(--later-ink); border-radius: 7px; font-size: 15px; }
+.seen { margin-top: 20px; }
+.seen p { margin: 4px 0 10px; color: var(--soft); font-size: 15px; max-width: 75ch; }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Menlo, monospace; background: var(--page); padding: 12px; border-radius: 7px; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } .log { height: 230px; } }
+@media (max-width: 480px) {
+  main { padding: 16px 12px 32px; } section { padding: 14px 12px; }
+  .part { width: 30%; padding: 8px; min-height: 104px; } .part b { font-size: 14px; }
+  .reply b span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>A map of the project that stays while you talk</h1>
+  <p class="note">This is a simulation. The agent, the conversation and the timings are scripted, and no model is connected. The map is real: both levels are drawn from the same data, and the agent's words depend on what you change.</p>
+
+  <div class="cols">
+    <section aria-labelledby="map-title">
+      <h2 id="map-title" hidden>Project map</h2>
+      <div class="bar-top">
+        <div class="pick" role="group" aria-label="Level"><button id="go-far">Whole shop</button><span aria-hidden="true">›</span><button id="go-near">Inside checkout</button></div>
+        <div class="pick" id="when" role="group" aria-label="Version" hidden><button id="see-before">Today</button><button id="see-after">Your plan</button></div>
+      </div>
+      <div class="stage">
+        <p class="empty" id="empty">Start the conversation to draw the map.</p>
+        <div id="far"><svg id="wires" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" style="stroke:context-stroke;stroke-dasharray:none"/></marker></defs><g id="lines"></g></svg></div>
+        <div id="near" hidden>
+          <div class="total" aria-live="polite" aria-atomic="true"><strong id="wait"></strong><span>before the customer gets an answer</span></div>
+          <div class="chart">
+            <div class="zone" id="zone"></div>
+            <div class="reply" id="reply"><b><span>Customer sees </span>“Order placed”</b></div>
+            <div id="rows"></div>
+            <div class="axis" id="axis"></div>
+          </div>
+        </div>
+      </div>
+      <div class="key" id="key"></div>
+    </section>
+
+    <section class="talk" aria-labelledby="talk-title">
+      <h2 id="talk-title">Conversation</h2>
+      <div class="log" id="log" role="log" tabindex="0" aria-label="Conversation transcript"></div>
+      <p class="prompt" id="prompt" hidden></p>
+      <button class="main" id="next"></button>
+      <div class="tools">
+        <button id="pause" hidden>Pause</button>
+        <button id="skip" hidden>Skip ahead</button>
+        <button id="voice" aria-pressed="false">Read aloud: off</button>
+        <button id="restart">Start again</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="seen" aria-labelledby="seen-title">
+    <h2 id="seen-title">What the agent receives</h2>
+    <p>In a real version, the map would send this small message with your next turn. Here, the page passes it to a simulated agent.</p>
+    <pre id="event">Nothing yet</pre>
+  </section>
+</main>
+
+<script>
+/* One project model. Both levels are drawn from it. */
+const JOBS = [
+  { id: 'stock', name: 'Check stock', ms: 300, uses: 'warehouse' },
+  { id: 'card', name: 'Charge the card', ms: 1200, uses: 'bank' },
+  { id: 'receipt', name: 'Email the receipt', ms: 900, uses: 'email' },
+  { id: 'packing', name: 'Tell the warehouse', ms: 500, uses: 'warehouse' }
+];
+const PARTS = [
+  { id: 'site', name: 'Website', about: 'Customers browse and buy', x: 0, y: 0 },
+  { id: 'checkout', name: 'Checkout', x: 36.5, y: 0 },
+  { id: 'bank', name: 'Card company', about: 'Takes the payment', x: 73, y: 0 },
+  { id: 'email', name: 'Email service', about: 'Sends the receipt', x: 73, y: 38 },
+  { id: 'warehouse', name: 'Warehouse', about: 'Knows the stock and packs', x: 73, y: 76 },
+  { id: 'later', name: 'Later jobs', x: 36.5, y: 76 }
+];
+const CAN_WAIT = ['receipt', 'packing'];
+const DANGER = {
+  card: 'we would confirm the order before we know the card works',
+  stock: 'we could sell something that is not on the shelf'
+};
+const AXIS = 4000, WORDS_PER_SECOND = 3.4;
+const $ = id => document.getElementById(id);
+const sec = ms => (ms / 1000).toFixed(1) + ' seconds';
+const quote = jobs => jobs.map(j => `“${j.name.toLowerCase()}”`).reduce((a, s, i, all) => a + (i ? (i === all.length - 1 ? ' and ' : ', ') : '') + s, '');
+
+let map, turn, run = 0, paused = false, skipping = false, voiceOn = false, speaking = false;
+const rows = {}, parts = {};
+
+const freshMap = () => ({ late: [], shown: [], level: 'far', version: 'after', hot: false, marked: false, editable: false, scope: false });
+/* "Today" is the original project. "Your plan" includes the edits. */
+const lateNow = () => map.version === 'before' ? [] : map.late;
+const waitFor = late => JOBS.filter(j => !late.includes(j.id)).reduce((t, j) => t + j.ms, 0);
+const planned = () => JOBS.filter(j => map.late.includes(j.id));
+const kept = () => JOBS.filter(j => !map.late.includes(j.id));
+const risky = () => planned().filter(j => DANGER[j.id]);
+const pct = ms => ms / AXIS * 100 + '%';
+
+function build() {
+  for (const p of PARTS) {
+    const el = document.createElement(p.id === 'checkout' ? 'button' : 'div');
+    el.style.left = p.x + '%'; el.style.top = p.y + '%';
+    el.innerHTML = `<b>${p.name}</b><small></small>`;
+    if (p.id === 'checkout') el.onclick = () => go('near');
+    $('far').append(el); parts[p.id] = el;
+  }
+  for (const j of JOBS) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<div class="row-head"><span class="name">${j.name} <em>${(j.ms / 1000).toFixed(1)} s</em></span><button class="move"></button></div><div class="bar"></div>`;
+    $('rows').append(row);
+    rows[j.id] = { bar: row.querySelector('.bar'), move: row.querySelector('.move') };
+    rows[j.id].move.onclick = () => edit(j.id);
+    drag(j.id, rows[j.id].bar);
+  }
+  for (let s = 0; s <= 3; s++) {
+    const t = document.createElement('span');
+    t.style.left = pct(s * 1000); t.textContent = s + ' s'; $('axis').append(t);
+  }
+}
+
+function draw() {
+  const far = map.level === 'far', any = map.shown.length > 0;
+  $('empty').hidden = any; $('far').hidden = !far; $('near').hidden = far;
+  $('go-far').setAttribute('aria-current', far); $('go-near').setAttribute('aria-current', !far);
+  $('go-far').disabled = $('go-near').disabled = !any;
+  $('when').hidden = !map.late.length;
+  $('see-before').setAttribute('aria-pressed', map.version === 'before');
+  $('see-after').setAttribute('aria-pressed', map.version === 'after');
+  far ? drawFar() : drawNear();
+  drawKey(far);
+}
+
+function drawFar() {
+  const late = lateNow(), scope = map.scope && map.version === 'after';
+  for (const p of PARTS) {
+    const el = parts[p.id], isLater = p.id === 'later';
+    const on = isLater ? late.length > 0 : map.shown.includes(p.id);
+    const mine = p.id === 'checkout' || isLater;
+    el.className = 'part' + (on ? ' on' : '') + (isLater ? ' plan' : '') + (p.id === 'checkout' && map.hot ? ' hot' : '') +
+      (scope && on ? (mine ? ' scope' : ' locked') : '');
+    el.setAttribute('aria-hidden', !on);
+    if (p.id === 'checkout') el.disabled = !on;
+    el.querySelector('small').textContent = scope && on && !mine ? 'Do not change'
+      : p.id === 'checkout' ? (map.hot ? `Customer waits ${sec(waitFor(late))}` : 'Handles each order')
+      : isLater ? `New: ${late.length} ${late.length === 1 ? 'job runs' : 'jobs run'} after the reply` : p.about;
+  }
+  const links = [['site', 'checkout']];
+  for (const j of JOBS) links.push([late.includes(j.id) ? 'later' : 'checkout', j.uses]);
+  if (late.length) links.push(['checkout', 'later']);
+  const seen = new Set(), box = $('far').getBoundingClientRect();
+  $('lines').innerHTML = links.filter(([a, b]) => {
+    const k = a + b, ok = !seen.has(k) && [a, b].every(x => x === 'later' || map.shown.includes(x));
+    seen.add(k); return ok;
+  }).map(([a, b]) => {
+    const A = parts[a].getBoundingClientRect(), B = parts[b].getBoundingClientRect(), down = b === 'later';
+    const x1 = (down ? A.left + A.width / 2 : A.right) - box.left, y1 = (down ? A.bottom : A.top + A.height / 2) - box.top;
+    const x2 = (down ? B.left + B.width / 2 : B.left - 3) - box.left, y2 = (down ? B.top - 3 : B.top + B.height / 2) - box.top;
+    return `<path d="M${x1} ${y1}L${x2} ${y2}" marker-end="url(#tip)"${a === 'later' || down ? ' class="new"' : ''}/>`;
+  }).join('');
+}
+
+function drawNear() {
+  const late = lateNow(), wait = waitFor(late), can = map.editable && map.version === 'after';
+  let t = 0;
+  for (const j of JOBS) {
+    const isLate = late.includes(j.id), { bar, move } = rows[j.id];
+    bar.style.left = pct(isLate ? wait : t); bar.style.width = pct(j.ms);
+    if (!isLate) t += j.ms;
+    bar.className = 'bar' + (isLate ? (DANGER[j.id] ? ' risk' : ' after') : '') + (!isLate && map.marked && CAN_WAIT.includes(j.id) ? ' can' : '') + (can ? ' live' : '');
+    move.hidden = !can;
+    move.textContent = isLate ? 'Move before reply' : 'Move after reply';
+    move.setAttribute('aria-label', `${move.textContent}: ${j.name}`);
+  }
+  $('reply').style.left = $('zone').style.left = pct(wait);
+  $('reply').classList.toggle('flip', wait < 1400);
+  $('wait').textContent = sec(wait);
+}
+
+function drawKey(far) {
+  const item = (style, text) => `<span><i style="${style}"></i>${text}</span>`;
+  const plan = 'background:var(--later);border-color:var(--later-edge)';
+  $('key').innerHTML = !map.shown.length ? ''
+    : far ? (map.hot ? item('background:var(--wait)', 'Slow part. Select it to go inside.') : '') +
+        (lateNow().length ? item(plan + ';border-style:dashed', 'Planned, not built') : '')
+    : item('background:var(--wait)', 'Customer waits for this') + item(plan, 'Runs after the reply') + item('background:var(--risk-bg);border-color:var(--risk)', 'Risky to run late');
+}
+
+/* Moving between levels and versions never changes the project. */
+function go(level) { map.level = level; draw(); }
+$('go-far').onclick = () => go('far');
+$('go-near').onclick = () => go('near');
+$('see-before').onclick = () => { map.version = 'before'; draw(); };
+$('see-after').onclick = () => { map.version = 'after'; draw(); };
+addEventListener('resize', () => { if (map.level === 'far') drawFar(); });
+
+/* User edits: the Move button and dragging both end here. */
+function edit(id) {
+  if (!map.editable || map.version === 'before') return;
+  const j = JOBS.find(x => x.id === id), old = waitFor(map.late), later = !map.late.includes(id);
+  map.late = later ? [...map.late, id] : map.late.filter(x => x !== id);
+  map.scope = false;
+  if (later || map.late.length) map.version = 'after';
+  draw();
+  tell({ type: 'user_edit', level: 'inside checkout', moved: j.name, to: later ? 'after_reply' : 'before_reply', wait_ms: { was: old, now: waitFor(map.late) }, planned_later_jobs: planned().map(x => x.name) });
+  you(`Moved “${j.name}” ${later ? 'after' : 'before'} the reply`, 'You, on the map');
+  turn = 3;
+  play(replyToEdit(j, later, old));
+}
+
+function drag(id, bar) {
+  let x0 = null, left = 0;
+  const finish = ok => e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0, late = map.late.includes(id);
+    x0 = null; bar.classList.remove('drag');
+    if (ok && (late ? dx < -40 : dx > 40)) edit(id); else draw();
+  };
+  bar.onpointerdown = e => {
+    if (!bar.classList.contains('live') || e.button) return;
+    x0 = e.clientX; left = bar.offsetLeft;
+    bar.setPointerCapture(e.pointerId); bar.classList.add('drag');
+  };
+  bar.onpointermove = e => {
+    if (x0 === null) return;
+    bar.style.left = Math.max(0, Math.min(bar.parentElement.clientWidth - bar.offsetWidth, left + e.clientX - x0)) + 'px';
+  };
+  bar.onpointerup = finish(true);
+  bar.onpointercancel = finish(false);
+}
+
+/* The simulated agent. Each line is one spoken sentence or two, plus the map change that goes with it. */
+const see = (level, version = 'after') => m => { m.level = level; m.version = version; };
+const TURNS = [
+  { ask: 'Remind me how the shop fits together.', lines: () => [
+    ['Customers use the website, and it passes each order to checkout.', m => { m.level = 'far'; m.shown.push('site', 'checkout'); }],
+    ['Checkout talks to three outside services.', m => m.shown.push('bank', 'email', 'warehouse')],
+    ['Checkout is the slow part. A customer waits 2.9 seconds there.', m => m.hot = true]
+  ] },
+  { ask: 'Take me inside checkout.', lines: () => [
+    ['Same shop, closer in. Checkout does these four jobs one after another.', see('near')],
+    ['The two outlined jobs do not need to hold the customer up.', m => m.marked = true],
+    ['Move one past the line, and I will tell you what changes.', m => m.editable = true]
+  ] },
+  null,
+  { ask: 'What does that change for the whole shop?', lines: wholeShop },
+  { ask: 'Build my plan, and nothing else.', lines: workOrder }
+];
+
+function replyToEdit(j, later, old) {
+  const now = waitFor(map.late), bad = risky(), left = kept().filter(x => CAN_WAIT.includes(x.id));
+  if (!later) return [
+    [`You put ${quote([j])} back in front of the reply. The wait goes from ${sec(old)} to ${sec(now)}.`],
+    ...(bad.length ? [[`One risk is still there: ${DANGER[bad[0].id]}.`]] : [])
+  ];
+  const lines = [[`I see that you moved ${quote([j])}. The wait drops from ${sec(old)} to ${sec(now)}.`]];
+  if (DANGER[j.id]) lines.push([`I would not keep that one there, because ${DANGER[j.id]}.`]);
+  else if (bad.length) lines.push([`That move is safe. The red one still is not, because ${DANGER[bad[0].id]}.`]);
+  else if (left.length) lines.push([`You could move ${quote(left)} as well.`]);
+  else lines.push(['Both of the safe jobs now run later. I would stop here.']);
+  return lines;
+}
+
+function wholeShop() {
+  if (!planned().length) return [['Nothing yet. All four jobs are back in front of the reply, so your plan matches today.', see('far')]];
+  return [
+    [`This is the shop today. Customers wait ${sec(waitFor([]))}.`, see('far', 'before')],
+    [`This is your plan. It adds one part, called later jobs, and the wait becomes ${sec(waitFor(map.late))}.`, see('far')],
+    ['That part must try again when a job fails, because the customer has already left.']
+  ];
+}
+
+function workOrder() {
+  if (!planned().length) return [['There is nothing to build, because your plan matches the shop today.', see('far')]];
+  const bad = risky();
+  if (bad.length) return [
+    [`I would stop before building this, because ${DANGER[bad[0].id]}.`, see('near')],
+    [`Move ${quote(bad)} back, or tell me that you accept the risk.`]
+  ];
+  return [
+    ['I would change only the two outlined parts: checkout and later jobs.', m => { see('far')(m); m.scope = true; }],
+    [`I would move ${quote(planned())}. ${quote(kept()).replace(/^“./, s => s.toUpperCase())} would stay as they are.`],
+    ['If the work needs any other part, I would come back and ask you first.']
+  ];
+}
+
+/* Playback */
+function tell(o) { $('event').textContent = JSON.stringify(o, null, 2); }
+function add(cls, who) {
+  const p = document.createElement('p'), w = document.createElement('span');
+  p.className = cls; w.className = 'who'; w.textContent = who;
+  p.append(w); $('log').append(p);
+  return p;
+}
+function you(text, who = 'You (scripted)') { add('you', who).append(text); $('log').scrollTop = 1e6; }
+
+function pace(text, mine) {
+  return new Promise(done => {
+    let spoken = false, left = text.split(' ').length / WORDS_PER_SECOND * 1000, last = performance.now();
+    if (voiceOn) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.onend = u.onerror = () => { spoken = true; };
+      speechSynthesis.speak(u);
+      left += 6000;
+    }
+    const timer = setInterval(() => {
+      const t = performance.now();
+      if (!paused) left -= t - last;
+      last = t;
+      if (mine !== run || skipping || (!paused && (left <= 0 || spoken))) { clearInterval(timer); done(); }
+    }, 60);
+  });
+}
+
+async function play(lines) {
+  const mine = ++run;
+  stopVoice(); paused = skipping = false; speaking = true; controls();
+  const p = add('agent', 'Agent (simulated)');
+  for (const [text, change] of lines) {
+    const s = document.createElement('span');
+    s.className = 'now'; s.textContent = text + ' ';
+    p.append(s); $('log').scrollTop = 1e6;
+    if (change) { change(map); draw(); }
+    await pace(text, mine);
+    s.className = '';
+    if (mine !== run) return;
+  }
+  speaking = false; controls();
+}
+
+function stopVoice() { if ('speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.resume(); } }
+
+function controls() {
+  const t = TURNS[turn];
+  $('next').hidden = speaking || !t;
+  if (t) $('next').textContent = `Say: “${t.ask}”`;
+  $('prompt').hidden = speaking || !(turn === 2 || turn >= TURNS.length);
+  $('prompt').textContent = turn === 2
+    ? 'Your turn. Go inside checkout, then drag a bar to the right, past the line. You can also use its Move button.'
+    : 'The script ends here, and nothing was built. Go inside checkout to change your plan. The agent will answer.';
+  $('pause').hidden = $('skip').hidden = !speaking;
+  $('pause').textContent = paused ? 'Resume' : 'Pause';
+}
+
+$('next').onclick = () => {
+  const t = TURNS[turn];
+  you(t.ask);
+  tell({ type: 'user_speech', text: t.ask, looking_at: map.level === 'far' ? 'whole shop' : 'inside checkout', wait_ms: waitFor(map.late), planned_later_jobs: planned().map(x => x.name) });
+  turn++;
+  play(t.lines());
+};
+$('pause').onclick = () => {
+  paused = !paused;
+  if (voiceOn) paused ? speechSynthesis.pause() : speechSynthesis.resume();
+  controls();
+};
+$('skip').onclick = () => { skipping = true; stopVoice(); };
+$('voice').onclick = () => {
+  voiceOn = !voiceOn; if (!voiceOn) stopVoice();
+  $('voice').setAttribute('aria-pressed', voiceOn);
+  $('voice').textContent = 'Read aloud: ' + (voiceOn ? 'on' : 'off');
+};
+$('restart').onclick = reset;
+
+function reset() {
+  run++; stopVoice(); speaking = paused = skipping = false;
+  map = freshMap(); turn = 0;
+  $('log').textContent = ''; $('event').textContent = 'Nothing yet';
+  draw(); controls();
+}
+if (!('speechSynthesis' in window)) $('voice').hidden = true;
+build(); reset();
+</script>
+</body>
+</html>

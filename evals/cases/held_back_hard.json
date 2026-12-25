@@ -1,0 +1,423 @@
+[
+  {
+    "id": "slow-pottery-site",
+    "tests": "The agent explains what happens behind a web address; a follow-up why; a stray question draws nothing; the person's own site starts a new picture, then the talk returns to the first; the agent's plan goes on the page",
+    "turns": [
+      {
+        "say": "My daughter asked me this and I totally bluffed it. What actually happens when I type in a web address and hit enter?",
+        "draw": true,
+        "forms": [
+          "sequence",
+          "workflow",
+          "map",
+          "architecture",
+          "timeline",
+          "sketch"
+        ]
+      },
+      {
+        "say": "Why's it gotta look the name up, though? Like, why can't it just use the name?",
+        "draw": true,
+        "forms": [
+          "sequence",
+          "workflow",
+          "map",
+          "architecture",
+          "compare",
+          "sketch"
+        ]
+      },
+      {
+        "say": "What does W W W even stand for?",
+        "draw": false
+      },
+      {
+        "say": "Ha, right. So the reason I'm asking, my pottery site takes about eight seconds to come up. It's on one cheap server, and there's forty massive photos on the front page, and then there's a booking calendar thing that comes from some other company.",
+        "draw": true,
+        "forms": [
+          "map",
+          "architecture",
+          "workflow",
+          "sequence",
+          "sketch"
+        ]
+      },
+      {
+        "say": "Hang on, going back to the typing it in bit. What if I was on that same site yesterday, does it do the whole lot again?",
+        "draw": true,
+        "forms": [
+          "sequence",
+          "workflow",
+          "map",
+          "architecture",
+          "compare",
+          "timeline"
+        ]
+      },
+      {
+        "say": "Okay. So what would you do about mine? I've got, like, a weekend and fifty quid.",
+        "draw": true,
+        "forms": [
+          "workflow",
+          "timeline",
+          "map",
+          "compare",
+          "architecture"
+        ]
+      }
+    ],
+    "must_show": [
+      "The site's name is looked up to find the numeric address of a server.",
+      "The browser asks that server for the page, and the server sends it back.",
+      "On a repeat visit the browser can reuse things it saved last time.",
+      "The pottery site takes about eight seconds to load.",
+      "The front page has forty very large photos, and the booking calendar comes from another company.",
+      "There is a suggested plan that includes making the photos smaller or lighter."
+    ]
+  },
+  {
+    "id": "greenhouse-controls",
+    "tests": "A technical design with more than ten parts; detail inside one part; a user edit contradicts who is alerted and later talk relies on it; agreement draws nothing; a what-if about a failure",
+    "turns": [
+      {
+        "say": "So we've got a nursery, plants, not kids, and I'm wiring up the green houses. Each one's got a soil probe, a thermometer, and a little controller, and the controller opens the vents and turns the pump on. And they all talk by radio to a hub in the office.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map",
+          "workflow"
+        ]
+      },
+      {
+        "say": "Then the hub sends everything up to a server on the internet, and that saves it in a readings database. And there's a rules engine up there too that decides when to water. Then there's a dashboard for me, and an alerts thing that texts Marek if something's wrong. Oh, and it pulls in the weather forecast from outside.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map",
+          "workflow"
+        ]
+      },
+      {
+        "say": "So the rules engine, inside that, it's three checks really. One's is the soil dry, one's is there rain coming, and then one that caps it at twenty minutes a day. And the cap always wins, whatever the others say.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map",
+          "workflow"
+        ],
+        "edit": {
+          "match": "marek|alert",
+          "to": "Alerts phone Ines, not Marek"
+        }
+      },
+      {
+        "say": "Yeah, exactly, that's it.",
+        "draw": false
+      },
+      {
+        "say": "So if she doesn't pick up within ten minutes, then it should try Marek.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map",
+          "workflow",
+          "sequence",
+          "timeline"
+        ]
+      },
+      {
+        "say": "What if the internet goes down, though? What actually stops working?",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map",
+          "workflow",
+          "sequence",
+          "compare"
+        ]
+      }
+    ],
+    "must_show": [
+      "The controllers in the greenhouses talk to a hub in the office, and the hub talks to the server.",
+      "The server saves readings in a database.",
+      "The rules check for dry soil and for coming rain.",
+      "Watering is capped at twenty minutes a day, and the cap overrides the other checks.",
+      "Alerts go to Ines first, by phone.",
+      "Marek is tried only if Ines does not answer within ten minutes.",
+      "If the internet goes down, the hub cannot reach the server or its watering rules."
+    ]
+  },
+  {
+    "id": "village-panto",
+    "tests": "A rambling turn with many facts; a return to the money after the schedule; a user edit contradicts a spoken date and later dates depend on it; a joke draws nothing; a big change removes several things",
+    "turns": [
+      {
+        "say": "So the panto, right. It's Cinderella, it's the twelfth, thirteenth and fourteenth of December, the hall holds ninety, tickets are eight pounds, we've got eleven in the cast and nobody to do the lights, the costumes are in Jean's loft, possibly with mice, the hall's two hundred a night, the script license is a hundred and fifty, and the fairy godmother's just gone and broken her ankle.",
+        "draw": true,
+        "forms": [
+          "map",
+          "compare"
+        ]
+      },
+      {
+        "say": "And then getting there. So the read through's the first week of October, then it's rehearsals every Tuesday, costumes done by the end of November, and the dress rehearsal's on the tenth of December.",
+        "draw": true,
+        "forms": [
+          "timeline",
+          "workflow"
+        ]
+      },
+      {
+        "say": "Ha, somebody said put her on a mobility scooter and call it the pumpkin. She was not amused.",
+        "draw": false
+      },
+      {
+        "say": "Oh, going back to the money for a sec, the hall's actually two fifty a night, they've put it up.",
+        "draw": true,
+        "forms": [
+          "map",
+          "compare",
+          "chart"
+        ],
+        "edit": {
+          "match": "dress",
+          "to": "Dress rehearsal, 8 December"
+        }
+      },
+      {
+        "say": "Okay so I want the lighting run the day after the dress rehearsal. And Jean needs to do final fittings two days before it.",
+        "draw": true,
+        "forms": [
+          "timeline",
+          "workflow"
+        ]
+      },
+      {
+        "say": "Right, um, big change. We can't get the license, so no Cinderella. So no godmother, no eleven people, no three nights. It's just gonna be one night, songs and sketches, on the thirteenth, and it's a fiver to get in. The dress rehearsal and all that can stay where it is.",
+        "draw": true,
+        "forms": [
+          "map",
+          "compare",
+          "timeline"
+        ]
+      }
+    ],
+    "must_show": [
+      "The show is now one night of songs and sketches on 13 December.",
+      "Tickets are £5.",
+      "The hall costs £250 a night.",
+      "The dress rehearsal is on 8 December.",
+      "The lighting run is on 9 December.",
+      "Jean's final fittings are on 6 December.",
+      "Cinderella and its three nights are no longer part of the plan."
+    ]
+  },
+  {
+    "id": "tidal-island",
+    "tests": "The agent explains tides; a follow-up why; a day plan starts a new picture and the agent proposes times; a stray question draws nothing; the talk returns to the explanation with a what-if",
+    "turns": [
+      {
+        "say": "We're walking out to one of those tidal islands with the kids on Saturday, and it got me thinking. How do tides actually work? What's pulling the water about?",
+        "draw": true,
+        "forms": [
+          "sketch",
+          "map",
+          "workflow"
+        ]
+      },
+      {
+        "say": "But why's there two high tides a day, if there's only the one moon?",
+        "draw": true,
+        "forms": [
+          "sketch",
+          "map",
+          "timeline",
+          "workflow"
+        ]
+      },
+      {
+        "say": "Huh. Okay, so Saturday. Low tide's at ten past one, and the cause way's clear from about eleven till three. It's a mile across, so with the little ones that's, what, forty five minutes each way. And the cafe on the island shuts at two.",
+        "draw": true,
+        "forms": [
+          "timeline",
+          "map",
+          "workflow",
+          "sketch"
+        ]
+      },
+      {
+        "say": "What's a mile in kilometres, by the way?",
+        "draw": false
+      },
+      {
+        "say": "Right. So what would you do? Like, when would you set off, and when would you make everyone head back?",
+        "draw": true,
+        "forms": [
+          "timeline",
+          "workflow"
+        ]
+      },
+      {
+        "say": "Oh, going back to the moon thing. What if it's a full moon, is that why some tides are really big?",
+        "draw": true,
+        "forms": [
+          "sketch",
+          "map",
+          "compare",
+          "workflow",
+          "timeline"
+        ]
+      }
+    ],
+    "must_show": [
+      "The Moon's gravity pulls on the sea and makes it bulge.",
+      "There is a bulge on each side of the Earth, and the Earth turns through both, so there are two high tides a day.",
+      "At a full moon the Sun and Moon line up, which makes the tides bigger.",
+      "The causeway is clear from about 11:00 to 3:00.",
+      "Low tide is at 1:10.",
+      "Crossing takes about 45 minutes each way.",
+      "There is a suggested plan that gets everyone back across before 3:00."
+    ]
+  },
+  {
+    "id": "fading-friends",
+    "tests": "A vague idea with no obvious structure; a request to repeat draws nothing; a why question; the agent's own suggestion; then a change of mind that removes several ideas",
+    "turns": [
+      {
+        "say": "I can't really explain this, but, um, I think friendships sort of go off quietly. Like, there isn't a row. You just stop being in each other's ordinary days, and then all you've got left is the big news.",
+        "draw": true,
+        "forms": [
+          "map",
+          "workflow",
+          "timeline",
+          "compare",
+          "sketch"
+        ]
+      },
+      {
+        "say": "And with big news you're sort of performing, aren't you. So it gets a bit stiff, and then you ring less, and then there's even less ordinary stuff. I dunno. It goes round.",
+        "draw": true,
+        "forms": [
+          "map",
+          "workflow",
+          "sketch"
+        ]
+      },
+      {
+        "say": "Sorry, the dog was barking, say that last bit again?",
+        "draw": false
+      },
+      {
+        "say": "Why was it so much easier at school, then? Is it just that you had more time?",
+        "draw": true,
+        "forms": [
+          "compare",
+          "map",
+          "workflow",
+          "sketch"
+        ]
+      },
+      {
+        "say": "Yeah, that's true actually. So what would you do about Sam? I've not rung since March.",
+        "draw": true,
+        "forms": [
+          "workflow",
+          "timeline",
+          "map",
+          "compare",
+          "sketch"
+        ]
+      },
+      {
+        "say": "You know what, no, I think I've got it wrong. It's not the performing, and it's not going stiff, and it's not about ringing, take all that out. It's that we don't do anything together any more. Me and Sam used to run on Thursdays, and then my knee went, and that was it.",
+        "draw": true,
+        "forms": [
+          "map",
+          "workflow",
+          "timeline",
+          "compare",
+          "sketch"
+        ]
+      }
+    ],
+    "must_show": [
+      "Friendships fade quietly, without a row.",
+      "The friends stop being part of each other's ordinary days.",
+      "At school, friends saw each other often without having to plan it.",
+      "The person and Sam used to run together on Thursdays, until a knee injury.",
+      "The cause is now that they no longer do anything together.",
+      "Performing, stiffness and ringing less are no longer shown as the cause."
+    ]
+  },
+  {
+    "id": "library-loans",
+    "tests": "A system that runs today, then what is added, changed and removed while the rest stays; survey counts; a stray question draws nothing; an app page that suits a clickable screen; a return to the system where one removal is partly undone",
+    "turns": [
+      {
+        "say": "So I look after the library's loans system. What we've got today is, there's the desk computer with a bar code scanner, that talks to the loans program, and that's got the catalogue database behind it. And then every night there's a job that looks for overdue books, and it prints letters, and we post them.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map",
+          "workflow"
+        ]
+      },
+      {
+        "say": "What we want is, um, an app, so people can look stuff up and renew at home, and that'll talk to the loans program as well. The letters are going, it'll be text messages instead. And the overdue job's gonna run every hour, not just at night. The desk and the scanner and the catalogue, we're not touching any of that.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map",
+          "workflow"
+        ],
+        "changes": [
+          "new",
+          "changed",
+          "going"
+        ]
+      },
+      {
+        "say": "And we did ask people why they'd stopped coming. So sixty two said the opening hours, thirty five said parking, eighteen didn't know we were still open, bless them, and nine said the books.",
+        "draw": true,
+        "forms": [
+          "chart",
+          "compare"
+        ]
+      },
+      {
+        "say": "What's the Dewey number for cookery, do you know?",
+        "draw": false
+      },
+      {
+        "say": "Ha, thanks. So the app, the first page. Search box along the top, then underneath it's the books you've got out, each one with the date it's due and a renew button next to it. And when you press renew, the date just changes. And then along the bottom there's two tabs, my books and opening hours.",
+        "draw": true,
+        "forms": [
+          "screen",
+          "sketch"
+        ]
+      },
+      {
+        "say": "Mm, going back to the system, I was wrong about the letters. We've gotta keep them for people who haven't got a mobile. Everybody else gets the text.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "map",
+          "workflow"
+        ],
+        "changes": [
+          "new",
+          "changed"
+        ]
+      }
+    ],
+    "must_show": [
+      "The desk computer, the scanner and the catalogue database are still there.",
+      "The new app talks to the loans program.",
+      "The overdue job now runs every hour instead of every night.",
+      "Overdue reminders go by text message.",
+      "Letters are kept only for people without a mobile.",
+      "Opening hours were the top reason people stopped coming, with 62 answers.",
+      "The app's first page lists borrowed books with due dates and a renew button."
+    ]
+  }
+]

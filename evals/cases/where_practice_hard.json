@@ -1,0 +1,156 @@
+{
+ "first-mortgage": [
+  {
+   "q": "What am I trying to do?",
+   "a": "You're looking at buying your first place and want to understand how mortgages work while weighing two offers."
+  },
+  {
+   "q": "What are the two offers as they stand?",
+   "a": "The building society's is fixed for five years at £/$1,400 a month. The bank's is a tracker, currently 1,310 a month, which moves with the base rate and has no fee to leave."
+  },
+  {
+   "q": "What's still unresolved for me?",
+   "a": "Which offer to take. Your question about what paying an extra hundred a month would do also has no answer in your lines."
+  },
+  {
+   "q": "What was the latest correction or update?",
+   "a": "The tracker is 1,310 a month, not 1,250, and there's no fee to leave it."
+  },
+  {
+   "q": "What could make the cheaper-looking monthly payment change?",
+   "a": "The cheaper one is the tracker, and its payment can rise or fall with the base rate."
+  }
+ ],
+ "brick-bread": [
+  {
+   "q": "What am I trying to achieve?",
+   "a": "Bread that doesn't come out like a brick, and, for the schedule you're planning, on the table by one."
+  },
+  {
+   "q": "What's settled so far?",
+   "a": "You knead by hand for ten minutes before the first rise, and that first rise is now set at 3 hours."
+  },
+  {
+   "q": "What still needs working out?",
+   "a": "A new timetable to get the bread on the table by one, since with the longer rise it won't be ready for the oven at nine."
+  },
+  {
+   "q": "What changed most recently?",
+   "a": "The first rise went from one hour to 3 hours, and you asked how to plan around having the bread on the table by one."
+  },
+  {
+   "q": "What's one important thing to keep in mind about my conditions?",
+   "a": "Your kitchen is cold, around fifteen degrees in the morning."
+  }
+ ],
+ "festival-tickets": [
+  {
+   "q": "What am I actually working on here?",
+   "a": "A festival ticket system. A website and phone app go through a gateway to login, orders and seats services. Orders and seats each have their own database. On payment, orders calls an outside payment company, then queues a message that an email worker picks up to send the ticket."
+  },
+  {
+   "q": "How did we say the seats part works?",
+   "a": "It has three parts: one holds a seat for ten minutes, a timer releases old holds, and one marks seats as sold. There is also a cache in front of the seats database."
+  },
+  {
+   "q": "What still needs an answer?",
+   "a": "How to handle the opening at nine in the morning, when you expect something like forty thousand people all at once."
+  },
+  {
+   "q": "Where did the conversation just move?",
+   "a": "From what happens when two people go for the same seat in the same second, where you said the explanation made sense, to how to cope with the opening rush."
+  },
+  {
+   "q": "What should I be careful to remember about where seat data lives?",
+   "a": "Holds exist only in the cache. Only sold seats are written to the database."
+  }
+ ],
+ "sisters-wedding": [
+  {
+   "q": "What am I actually trying to organise here?",
+   "a": "Your sister's wedding on June the eighth, now being held in the big room at the Crown."
+  },
+  {
+   "q": "What's the running order for the day?",
+   "a": "Ceremony at one, speeches at half two, food at three, band from seven, and everyone out by eleven."
+  },
+  {
+   "q": "Is there a problem I still need to sort out with the new plan?",
+   "a": "Yes. A hundred and twenty people were coming, but the room only takes seventy."
+  },
+  {
+   "q": "What was the latest big change?",
+   "a": "The field is off, along with the marquee, hog roast, loos and path. The Crown's big room replaces it, with the same day and times and the band still on."
+  },
+  {
+   "q": "What's the venue going to cost me, and does that cover catering?",
+   "a": "It's £2,200 and that includes the food."
+  }
+ ],
+ "two-kinds-of-busy": [
+  {
+   "q": "What am I actually trying to get at here?",
+   "a": "Telling apart two kinds of busy, the kind that gets you somewhere and the kind that is hiding, and working out how to stop hiding and make real progress on your book."
+  },
+  {
+   "q": "What have I pretty much landed on so far?",
+   "a": "The two kinds look alike from outside. The hiding one feels better while you're doing it because of the little ticks, while the real one mostly feels like being bad at something. Fear of being judged is what you think tips you into hiding."
+  },
+  {
+   "q": "Where am I still stuck?",
+   "a": "You have no chapter written, and the question of what to do about it, starting Monday morning, is still unanswered."
+  },
+  {
+   "q": "What did I turn to most recently?",
+   "a": "Asking for concrete advice: what the other person would do on Monday morning if they were you."
+  },
+  {
+   "q": "Which concrete fact about my own situation matters most here?",
+   "a": "You've been tidying your book notes for three months and haven't written a single chapter."
+  }
+ ],
+ "cold-semi": [
+  {
+   "q": "What am I trying to work out?",
+   "a": "Whether to replace your failing, 22-year-old boiler with a new boiler or a heat pump, for your 1930s three-bed semi."
+  },
+  {
+   "q": "Where do things stand on the house and costs?",
+   "a": "The walls were insulated last year, as was the loft. The boiler quote is £3,200. The heat pump is £11,000, or £3,500 after a £7,500 grant."
+  },
+  {
+   "q": "What's still unresolved?",
+   "a": "You haven't said which system you'll choose. The house also has tiny radiators and single glazing at the back to bear in mind."
+  },
+  {
+   "q": "What was the latest change?",
+   "a": "The boiler quote rose from £2,800 to £3,200 because a pipe has to be moved. That leaves the heat pump only £300 more after the grant."
+  },
+  {
+   "q": "Is there anything important about the household or layout I should keep in mind?",
+   "a": "Your mum is in the downstairs room and is always freezing. Also, the only place for the heat pump's outdoor box is a side passage about a metre wide."
+  }
+ ],
+ "food-bank-changes": [
+  {
+   "q": "What am I trying to do here?",
+   "a": "Change how the food bank runs, moving from phone calls noted in a paper book to a phone form and shared list, as bag numbers have shot up."
+  },
+  {
+   "q": "What's staying the same, and what happens to phone orders?",
+   "a": "Packing and collecting from the hall stay as they are. People can still ring, and Carol types their request onto the shared list."
+  },
+  {
+   "q": "How steep is the problem with demand?",
+   "a": "Carol's bag count went from 40 in January to 55 in February, 90 in March and 130 in April."
+  },
+  {
+   "q": "What was the latest addition to the plan?",
+   "a": "Two drivers will take bags to people who can't get to the hall."
+  },
+  {
+   "q": "How is the phone form meant to work?",
+   "a": "Household size at the top with plus and minus, tick boxes for things you can't eat, pick a day, then a big green send button at the bottom that shows thanks and see you on the chosen day."
+  }
+ ]
+}

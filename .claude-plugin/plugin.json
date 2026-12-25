@@ -1,0 +1,9 @@
+{
+  "name": "same-page",
+  "version": "0.1.0",
+  "description": "One picture that grows beside the conversation while you and the agent talk.",
+  "license": "MIT",
+  "mcpServers": {
+    "board": { "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/server/same_page.py"], "alwaysLoad": true }
+  }
+}

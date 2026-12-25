@@ -1,0 +1,239 @@
+[
+  {
+    "id": "coffee-van",
+    "tests": "Two choices weighed up, then a shift to a dated plan once one is picked; a user edit; a sign-off draws nothing",
+    "turns": [
+      {
+        "say": "Me and Priya want to sell coffee, right, and we can't decide. Either we rent a pitch at the market, that's sixty quid a day, or we get a second hand van, and that's about seven grand.",
+        "draw": true,
+        "forms": [
+          "compare"
+        ]
+      },
+      {
+        "say": "The market's only Saturdays, that's the problem. With a van you could do offices in the week. But then you need a street trading licence, and the market one you don't.",
+        "draw": true,
+        "forms": [
+          "compare"
+        ]
+      },
+      {
+        "say": "Okay, let's say it's the van. So we apply for the licence in January, buy the van in March once that's through, get the kitchen bit fitted in April, and then first day is, what, the May bank holiday.",
+        "draw": true,
+        "forms": [
+          "timeline",
+          "workflow"
+        ],
+        "edit": {
+          "match": "7,?000|\\b7 ?k\\b|seven (grand|thousand)|7 grand",
+          "to": "Used van, £6,500"
+        }
+      },
+      {
+        "say": "Brilliant. Right, I need an actual coffee now.",
+        "draw": false
+      }
+    ],
+    "must_show": [
+      "The licence application goes in during January.",
+      "The van is bought in March, after the licence comes through.",
+      "The kitchen is fitted in April.",
+      "The first trading day is the May bank holiday."
+    ]
+  },
+  {
+    "id": "vet-bookings",
+    "tests": "Parts of a system and how they connect; one part is swapped for another; an aside draws nothing",
+    "turns": [
+      {
+        "say": "So at the vets where I work we're redoing the bookings. There's gonna be the website, that talks to a booking service, and the booking service keeps everything in the calendar the front desk already use. And then something that sends out text reminders.",
+        "draw": true,
+        "forms": [
+          "architecture"
+        ]
+      },
+      {
+        "say": "Payments is separate. Card stuff goes straight from the website to the payment company, and they just tell the booking service, yep, it's paid. We never hold card numbers.",
+        "draw": true,
+        "forms": [
+          "architecture",
+          "sequence"
+        ]
+      },
+      {
+        "say": "One sec, my screen's gone to sleep.",
+        "draw": false
+      },
+      {
+        "say": "So, about the texts, the boss says they cost too much, so forget texts, it's gonna be email. Same idea, the booking service kicks it off.",
+        "draw": true,
+        "forms": [
+          "architecture"
+        ]
+      }
+    ],
+    "must_show": [
+      "The website talks to the booking service.",
+      "The booking service uses the front desk's existing calendar.",
+      "Card details go from the website straight to the payment company.",
+      "The payment company tells the booking service when a booking is paid.",
+      "The booking service triggers email reminders, not texts."
+    ]
+  },
+  {
+    "id": "grans-flat",
+    "tests": "Messages passed between several people; an interruption draws nothing; one message goes to someone else instead",
+    "turns": [
+      {
+        "say": "We're selling my gran's flat and I can't keep track of who's telling who what. So the buyer makes an offer to the estate agent, the agent rings us, we say yes to the agent, and then the agent lets both the solicitors know.",
+        "draw": true,
+        "forms": [
+          "sequence",
+          "workflow"
+        ]
+      },
+      {
+        "say": "Sorry, hold on, the dog's eating something. Drop it. Drop it!",
+        "draw": false
+      },
+      {
+        "say": "Okay. So after that, their solicitor sends a load of questions to our solicitor, ours asks us, we answer, and it goes back the same way. And the surveyor sends the survey to their solicitor.",
+        "draw": true,
+        "forms": [
+          "sequence",
+          "workflow"
+        ]
+      },
+      {
+        "say": "No, that's not right, is it. The survey goes to the buyer, not the solicitor. And then if there's anything bad in it the buyer goes back to the agent and asks for money off.",
+        "draw": true,
+        "forms": [
+          "sequence",
+          "workflow"
+        ]
+      }
+    ],
+    "must_show": [
+      "The buyer makes the offer to the estate agent, who passes it to the family.",
+      "The agent tells both solicitors once the family says yes.",
+      "The buyer's solicitor sends questions to the family's solicitor, who asks the family.",
+      "The surveyor sends the survey to the buyer.",
+      "If the survey is bad, the buyer asks the agent for money off."
+    ]
+  },
+  {
+    "id": "dads-pill-screen",
+    "tests": "A phone screen with things in set places; an unrelated question draws nothing; one item is dropped and another grows",
+    "turns": [
+      {
+        "say": "I'm making a thing for my dad's phone, for his tablets. I'm thinking one massive button bang in the middle that says taken, and above it just the name of the next tablet and what time.",
+        "draw": true,
+        "forms": [
+          "sketch",
+          "screen"
+        ]
+      },
+      {
+        "say": "Then along the bottom two little buttons, one to call me, and one that shows his history.",
+        "draw": true,
+        "forms": [
+          "sketch",
+          "screen"
+        ]
+      },
+      {
+        "say": "What year did the first iPhone come out, do you know?",
+        "draw": false
+      },
+      {
+        "say": "Actually he'd never look at the history, lose that. Make the call me one go the whole way across the bottom instead. And, um, the time wants to be bigger than the name.",
+        "draw": true,
+        "forms": [
+          "sketch",
+          "screen"
+        ]
+      }
+    ],
+    "must_show": [
+      "A very large button labelled Taken is in the middle.",
+      "The next tablet's name and time are above the button.",
+      "The time is larger than the tablet's name.",
+      "A Call me button runs the full width of the bottom.",
+      "There is no history button."
+    ]
+  },
+  {
+    "id": "shrinking-choir",
+    "tests": "Causes behind a problem and who they affect; a user edit; a wondering question may or may not draw",
+    "turns": [
+      {
+        "say": "Our choir's shrinking and I'm trying to get my head round why. Tuesdays clash with football training, so we lose the parents. The hall's freezing. And, well, the songs are a bit old, if I'm honest.",
+        "draw": true,
+        "forms": [
+          "map"
+        ]
+      },
+      {
+        "say": "The hall thing, so the boiler's broken, but the council own the building, and they won't fix it till they get their funding in. And it's mostly the older members who stop coming cause of the cold.",
+        "draw": true,
+        "forms": [
+          "map"
+        ]
+      },
+      {
+        "say": "Then the songs. The younger lot want pop, the older ones want the hims, you know, church ones, and Margaret picks everything on her own so nobody's happy.",
+        "draw": true,
+        "forms": [
+          "map"
+        ],
+        "edit": {
+          "match": "football|tuesday|clash",
+          "to": "Tuesdays clash with football and Scouts"
+        }
+      },
+      {
+        "say": "I do wonder if moving the day would just sort most of it. What do you think?",
+        "draw": null
+      }
+    ],
+    "must_show": [
+      "The choir is losing members.",
+      "The Tuesday slot clashes with football training.",
+      "The hall is cold because the boiler is broken, and the council will not fix it until funding arrives.",
+      "The cold mostly puts off older members.",
+      "Younger members want pop and older members want hymns.",
+      "Margaret picks all the songs alone."
+    ]
+  },
+  {
+    "id": "foster-cats",
+    "tests": "Steps with a yes or no choice; a quick yes draws nothing; a waiting time is corrected and a new route added",
+    "turns": [
+      {
+        "say": "Right, new cat comes in at the rescue. We weigh it, then scan for a chip. If there's a chip we ring the owner. If there isn't, it waits a week in case somebody claims it, then it gets its jabs and goes to a foster home.",
+        "draw": true,
+        "forms": [
+          "workflow"
+        ]
+      },
+      {
+        "say": "Yep. Yep, exactly.",
+        "draw": false
+      },
+      {
+        "say": "Ooh, no, I tell a lie, it's two weeks now, not one, they changed it. And if we ring the owner three times and get nothing, then we treat it the same as a cat with no chip.",
+        "draw": true,
+        "forms": [
+          "workflow"
+        ]
+      }
+    ],
+    "must_show": [
+      "A new cat is weighed and then scanned for a chip.",
+      "If there is a chip, the rescue rings the owner.",
+      "A cat with no chip waits two weeks to be claimed.",
+      "After three unanswered calls, a chipped cat is treated like one with no chip.",
+      "After the wait, the cat gets its jabs and goes to a foster home."
+    ]
+  }
+]

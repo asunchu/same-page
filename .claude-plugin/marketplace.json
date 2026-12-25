@@ -1,0 +1,15 @@
+{
+  "name": "same-page",
+  "description": "One picture that grows beside the conversation while you and the agent talk.",
+  "owner": {
+    "name": "asunchu",
+    "url": "https://github.com/asunchu"
+  },
+  "plugins": [
+    {
+      "name": "same-page",
+      "description": "You talk, and the agent draws. One shared picture grows beside the conversation, so replies stay short.",
+      "source": "./"
+    }
+  ]
+}
