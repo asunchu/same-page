@@ -15,6 +15,14 @@ from pathlib import Path
 from codex import Codex
 
 HERE = Path(__file__).resolve().parent
+LINK = re.compile(r"\[[^\]]*\]\(http://127\.0\.0\.1:\d+/b/[^)]*\)|http://127\.0\.0\.1:\d+/b/\S+")
+
+
+def spoken(reply):
+    """Words in a reply, without the picture's link, which every reply carries."""
+    return len(LINK.sub("", reply).split())
+
+
 WEIGHTS = {"timing": .25, "form": .20, "facts": .20, "short": .15, "speed": .15, "continuity": .05}
 MEANING = {"timing": "draws when it should, and only then", "form": "picks a fitting kind of picture", "facts": "shows what the person said",
            "short": "keeps spoken replies short", "speed": "draws quickly", "continuity": "builds on the picture and keeps the person's edits"}
@@ -145,7 +153,7 @@ def score(case, run):
     turns = run["turns"]
     must, never = [t for t in turns if t["want_draw"] is True], [t for t in turns if t["want_draw"] is False]
     drawn = [t for t in must if t["drew"]]
-    words = [len(t["reply"].split()) for t in turns]
+    words = [spoken(t["reply"]) for t in turns]
     marks = [set(t["want_changes"]) <= set(t["changes"]) for t in turns if t.get("want_changes")]
     parts = {
         "timing": st.mean([bool(t["drew"]) for t in must] + [not t["drew"] for t in never]),
@@ -179,7 +187,7 @@ def evaluate(suite, plugin, model="sonnet", runs=1, jobs=4, only=None):
     mean = {k: round(st.mean(r["score"][k] for r in good), 3) for k in ["total", *WEIGHTS]} if good else {}
     times = [t["draw_seconds"] for r in good for t in r["turns"] if t["draw_seconds"]]
     return {"suite": suite, "model": model, "mean": mean, "failed": len(results) - len(good), "median_draw_seconds": times and round(st.median(times), 1),
-            "median_reply_words": good and st.median(len(t["reply"].split()) for r in good for t in r["turns"]),
+            "median_reply_words": good and st.median(spoken(t["reply"]) for r in good for t in r["turns"]),
             "cost_usd": round(sum(r["cost"] + r["judge_cost"] for r in good), 2), "results": results}
 
 

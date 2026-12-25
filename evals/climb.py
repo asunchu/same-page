@@ -19,7 +19,7 @@ NOISE = 0.01   # two runs of the same plugin differed by about 0.005
 def row(name, good, failed):
     turns = [t for r in good for t in r["turns"]]
     return {"name": name, **{k: sum(r["score"][k] for r in good) / len(good) for k in ["total", *run.WEIGHTS]}, "cost": sum(r["cost"] for r in good) / len(good),
-            "words": sum(len(t["reply"].split()) for t in turns) / len(turns), "failed": failed, "results": good}
+            "words": sum(run.spoken(t["reply"]) for t in turns) / len(turns), "failed": failed, "results": good}
 
 def compare(folders, model="sonnet", jobs=16, suites=("practice", "practice_hard")):
     """All folders share one queue, taking turns, so each meets the same network and computer load."""

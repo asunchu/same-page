@@ -15,7 +15,7 @@ def total(runs):
     turns = sum(len(r["turns"]) for r in runs)
     out = {name: sum(m.get(k, 0) for r in runs for m in r["used"].values()) / len(runs) for name, k in KEYS.items()}
     return {**out, "list price, USD": sum(r["cost"] for r in runs) / len(runs), "per message, USD": sum(r["cost"] for r in runs) / turns,
-            "seconds per message": sum(t["total_seconds"] for r in runs for t in r["turns"]) / turns, "words per reply": sum(len(t["reply"].split()) for r in runs for t in r["turns"]) / turns,
+            "seconds per message": sum(t["total_seconds"] for r in runs for t in r["turns"]) / turns, "words per reply": sum(run.spoken(t["reply"]) for r in runs for t in r["turns"]) / turns,
             "messages": turns / len(runs)}
 
 

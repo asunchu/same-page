@@ -409,10 +409,11 @@ def draw(board, args):
             reply.append(f"This level now has {n} cards, which is crowded. Next time, group related cards inside one card.")
         if edits:
             reply.append("The person changed the board since your last look:\n- " + "\n- ".join(edits))
-    if first:   # after the save, so that nothing on the port can hold up the board
-        port = our_port()
-        reply.insert(1, f"The page is new: {url(board, port)} Open it beside the conversation now, or give the person the link once." if port else
-                     f"The board is saved, but its page cannot be shown: other programs are using port {PORT} and the ones after it. "
+    # after the save, so that nothing on the port can hold up the board
+    if port := our_port(None if first else .5):
+        reply.insert(1, f"Picture: {url(board, port)} End your reply with this link." + (" The page is new, so also open it beside the conversation now if you can." if first else ""))
+    elif first:
+        reply.insert(1, f"The board is saved, but its page cannot be shown: other programs are using port {PORT} and the ones after it. "
                      "Tell the person once. Setting SAME_PAGE_PORT to another number fixes it.")
     return "\n".join(reply)
 
@@ -714,7 +715,7 @@ def mcp():
         method, params, reply = msg["method"], msg.get("params") or {}, None
         if method == "initialize":
             reply = {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
-                     "serverInfo": {"name": "same-page", "version": "0.2.0"}, "instructions": (ROOT / "instructions.md").read_text()}
+                     "serverInfo": {"name": "same-page", "version": "0.2.1"}, "instructions": (ROOT / "instructions.md").read_text()}
         elif method == "tools/list":
             reply = {"tools": [DRAW, READ]}
         elif method == "ping":
@@ -745,8 +746,10 @@ def hook():
         reminder = (ROOT / "reminder.md").read_text().strip()
         # The agent already knows what it drew. Send the board again only when the person changed it.
         with store(board) as data:
-            changed = bool(data["edits"])
-        out = f"{reminder} Board id: {short_id(board)}" + (f"\n{read(board)}" if changed else "")
+            changed, drawn = bool(data["edits"]), data["count"]
+        port = drawn and our_port(.3)
+        link = f" Picture: {url(board, port)} End your reply with this link, even if you do not draw." if port else ""
+        out = f"{reminder} Board id: {short_id(board)}{link}" + (f"\n{read(board)}" if changed else "")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": name, "additionalContext": out[:9000]}}))
 
 

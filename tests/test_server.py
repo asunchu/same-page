@@ -1,10 +1,11 @@
 """Run: python3 -m unittest discover tests"""
-import json, os, subprocess, sys, tempfile, threading, time, unittest
+import io, contextlib, json, os, subprocess, sys, tempfile, threading, time, unittest
 from pathlib import Path
 
 os.environ["SAME_PAGE_DIR"] = tempfile.mkdtemp()
 sys.path.insert(0, str(Path(__file__).parent.parent / "server"))
 import same_page as sp
+from unittest import mock
 
 sp.START = .1   # most tests have no page to wait for
 
@@ -138,6 +139,26 @@ class Link(unittest.TestCase):
         finally:
             sp.PORT, sp.START = old, .1
             fake.shutdown(); fake.server_close()
+
+    def test_every_draw_and_every_message_gives_the_link(self):
+        server = sp.Server(("127.0.0.1", 0), sp.Page)
+        old, sp.PORT, sp.START = sp.PORT, server.server_port, 2.0
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        def remind(board):
+            event = io.StringIO(json.dumps({"session_id": board, "hook_event_name": "UserPromptSubmit"}))
+            with mock.patch("sys.stdin", event), contextlib.redirect_stdout(io.StringIO()) as out:
+                sp.hook()
+            return out.getvalue()
+
+        try:
+            self.assertNotIn("/b/", remind("again"))   # no picture yet
+            for n in range(3):
+                self.assertIn(f":{sp.PORT}/b/again", sp.draw("again", {"say": "Hello.", "items": f"c{n}: Card {n}"}))
+            self.assertIn(f":{sp.PORT}/b/again", remind("again"))
+        finally:
+            sp.PORT, sp.START = old, .1
+            server.shutdown(); server.server_close()
 
     class Old(sp.Page):
         def do_GET(self):
