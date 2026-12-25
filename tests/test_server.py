@@ -1,5 +1,5 @@
 """Run: python3 -m unittest discover tests"""
-import json, os, subprocess, sys, tempfile, threading, unittest
+import json, os, subprocess, sys, tempfile, threading, time, unittest
 from pathlib import Path
 
 os.environ["SAME_PAGE_DIR"] = tempfile.mkdtemp()
@@ -123,6 +123,18 @@ class Link(unittest.TestCase):
 
     def test_own_server_gives_the_link(self):
         self.assertIn("/b/mine", self.first_draw(sp.Page, "mine"))
+
+    def test_slow_server_cannot_hold_up_the_board(self):
+        class Slow(sp.Page):
+            def do_GET(self):
+                for _ in range(60):
+                    try:
+                        self.wfile.write(b"H"); time.sleep(.1)
+                    except OSError:
+                        return
+        start = time.monotonic()
+        self.assertNotIn("/b/slow", self.first_draw(Slow, "slow"))
+        self.assertLess(time.monotonic() - start, 4)
 
     def test_other_server_does_not_get_the_link(self):
         class Fake(sp.Page):

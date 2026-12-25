@@ -400,16 +400,17 @@ def draw(board, args):
         add_step(board, data, "agent", say, touched)
         edits, data["edits"] = data["edits"], []
         reply = ["Drawn."]
-        if data["count"] == 1:
-            reply.append(f"The page is new: {url(board)} Open it beside the conversation now, or give the person the link once." if page_is_ours() else
-                         f"The board is saved, but its page cannot be shown: another program, or an older Same Page, is using port {PORT}. "
-                         "Tell the person once. Closing that program, or setting SAME_PAGE_PORT to another number, fixes it.")
+        first = data["count"] == 1
         n = len(on_level(b, level))
         if n > CROWDED and form not in ("compare", "sequence"):
             reply.append(f"This level now has {n} cards, which is crowded. Next time, group related cards inside one card.")
         if edits:
             reply.append("The person changed the board since your last look:\n- " + "\n- ".join(edits))
-        return "\n".join(reply)
+    if first:   # after the save, so that nothing on the port can hold up the board
+        reply.insert(1, f"The page is new: {url(board)} Open it beside the conversation now, or give the person the link once." if page_is_ours() else
+                     f"The board is saved, but its page cannot be shown: another program, or an older Same Page, is using port {PORT}. "
+                     "Tell the person once. Closing that program, or setting SAME_PAGE_PORT to another number, fixes it.")
+    return "\n".join(reply)
 
 
 def add_step(board, data, who, say, touched):
@@ -531,19 +532,27 @@ def proof(nonce):
     return hmac.new(path.read_text().encode(), f"{PORT}:{nonce}".encode(), hashlib.sha256).hexdigest()
 
 
-def page_is_ours(tries=6):
-    """Another program or account may hold the port. A board's address is its key, so check before giving it out."""
-    for i in range(tries):
-        nonce = secrets.token_hex(16)
-        try:
-            c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=1)
-            c.request("GET", f"/hello?n={nonce}")
-            return hmac.compare_digest(c.getresponse().read(200), proof(nonce).encode())
-        except (OSError, http.client.HTTPException):
-            time.sleep(.2 if i < tries - 1 else 0)   # the page may still be starting
-        finally:
-            c.close()
-    return False
+def page_is_ours(limit=2.0):
+    """Another program or account may hold the port. A board's address is its key, so check before giving it out.
+    The check runs aside, because a hostile program could answer one byte at a time and never finish."""
+    end, found = time.monotonic() + limit, threading.Event()
+
+    def ask():
+        while time.monotonic() < end:
+            nonce = secrets.token_hex(16)
+            try:
+                with contextlib.closing(http.client.HTTPConnection("127.0.0.1", PORT, timeout=1)) as c:
+                    c.request("GET", f"/hello?n={nonce}")
+                    if hmac.compare_digest(c.getresponse().read(200), proof(nonce).encode()):
+                        found.set()
+                    return
+            except (OSError, http.client.HTTPException):
+                time.sleep(.1)   # the page may still be starting
+
+    t = threading.Thread(target=ask, daemon=True)
+    t.start()
+    t.join(limit)
+    return found.is_set()
 
 
 # ---------- Web page ----------
