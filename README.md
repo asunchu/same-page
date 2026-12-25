@@ -21,7 +21,7 @@ You need Claude Code and Python 3. In Claude Code, on version 2.1.275 or later:
 To try it without installing, clone this repository and run:
 
 ```bash
-claude --plugin-dir ./same-page
+claude --plugin-dir ./same-page/plugin
 ```
 
 Start talking about anything. The agent gives you a link to the board with its first drawing. To see what is on a board later, open the same link.
@@ -93,9 +93,10 @@ This used seven conversations, once each. A model reads the board as text, so it
 
 | Part | What it is |
 | --- | --- |
-| `server/same_page.py` | The board, the MCP server, the page server and the hooks. Python only. |
-| `instructions.md`, `reminder.md` | What the agent is told at the start, and with each message. |
-| `web/` | The page. `npm install` and `npm run build` rebuild it. A built copy is in `web/dist`. |
+| `plugin/` | Everything that an install copies, and nothing else. |
+| `plugin/server/same_page.py` | The board, the MCP server, the page server and the hooks. Python only. |
+| `plugin/instructions.md`, `plugin/reminder.md` | What the agent is told at the start, and with each message. |
+| `web/` | The page. `npm install` and `npm run build` rebuild it. The built copy is in `plugin/web/dist`. |
 | `evals/run.py`, `evals/codex.py` | Score conversations with Claude Code or Codex. |
 | `evals/climb.py` | Compares copies of the plugin and says if one is really better. |
 | `evals/cost.py` | Compares tokens, price and time with and without Same Page. |
@@ -109,4 +110,4 @@ The evaluations use your own Claude account and count against your usage.
 
 ## Licence
 
-Same Page is under the [MIT licence](LICENSE). The built page includes Excalidraw and other open source work. Their licences are in [web/dist/THIRD_PARTY_LICENSES.txt](web/dist/THIRD_PARTY_LICENSES.txt).
+Same Page is under the [MIT licence](LICENSE). The built page includes Excalidraw and other open source work. Their licences are in [plugin/web/dist/THIRD_PARTY_LICENSES.txt](plugin/web/dist/THIRD_PARTY_LICENSES.txt).

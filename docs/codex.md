@@ -54,4 +54,5 @@ On the seven hard practice conversations, "ultra" thinking scored 0.92. Its firs
 - The evaluations load Same Page into Codex for one run at a time. They do not use an installed copy.
 - "Shows what you said" is the weakest quality score.
 - Some global instructions tell Codex to read a skill before it makes a diagram. Same Page says that a board sketch does not need one.
-- Codex voice and the Codex desktop app have not been tested.
+- Codex voice has not been tested from start to end.
+- Before 0.2.2, an install from a local folder copied the whole project. Codex then took up to a minute or more to list hooks. Voice could not start while a hook was being trusted. An install now copies only `plugin/`.

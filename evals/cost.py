@@ -21,7 +21,7 @@ def total(runs):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("suite", nargs="?", default="practice_hard"); a.add_argument("--model", default="sonnet"); a.add_argument("--plugin", default=run.HERE.parent)
+    a.add_argument("suite", nargs="?", default="practice_hard"); a.add_argument("--model", default="sonnet"); a.add_argument("--plugin", default=run.HERE.parent / "plugin")
     o = a.parse_args()
     cases = json.loads((run.HERE / "cases" / f"{o.suite}.json").read_text())
     with ThreadPoolExecutor(6) as pool:

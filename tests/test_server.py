@@ -3,7 +3,7 @@ import io, contextlib, json, os, subprocess, sys, tempfile, threading, time, uni
 from pathlib import Path
 
 os.environ["SAME_PAGE_DIR"] = tempfile.mkdtemp()
-sys.path.insert(0, str(Path(__file__).parent.parent / "server"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "plugin" / "server"))
 import same_page as sp
 from unittest import mock
 
@@ -188,6 +188,19 @@ class Link(unittest.TestCase):
         out, port = self.first_draw("past", self.Old, ours=True)
         self.assertIn("/b/past", out)
         self.assertNotIn(f":{port}/", out)
+
+
+class Package(unittest.TestCase):
+    """Codex copies the whole plugin folder, then reads all of it each time it lists hooks. A large folder once took a minute,
+    and Codex voice gave up waiting."""
+    def test_an_install_takes_only_the_plugin(self):
+        repo = Path(__file__).resolve().parent.parent
+        source = json.loads((repo / ".claude-plugin" / "marketplace.json").read_text())["plugins"][0]["source"]
+        folder = (repo / source).resolve()
+        self.assertNotEqual(folder, repo, "an install would copy the whole project, with node_modules and worktrees")
+        self.assertEqual({f.name for f in folder.iterdir()} - {".DS_Store"},
+                         {".claude-plugin", ".codex-plugin", "LICENSE", "hooks", "instructions.md", "reminder.md", "server", "web"})
+        self.assertLess(sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()), 15e6)
 
 if __name__ == "__main__":
     unittest.main()

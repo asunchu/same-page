@@ -204,7 +204,7 @@ def show(out):
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("suite", choices=["practice", "held_back", "practice_hard", "held_back_hard"])
-    a.add_argument("--plugin", default=HERE.parent); a.add_argument("--model", default="sonnet"); a.add_argument("--runs", type=int, default=1)
+    a.add_argument("--plugin", default=HERE.parent / "plugin"); a.add_argument("--model", default="sonnet"); a.add_argument("--runs", type=int, default=1)
     a.add_argument("--jobs", type=int, default=4); a.add_argument("--case", action="append"); a.add_argument("--label", default="run")
     o = a.parse_args()
     out = evaluate(o.suite, o.plugin, o.model, o.runs, o.jobs, o.case)

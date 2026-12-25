@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-rmSync('web/dist', { recursive: true, force: true });
+rmSync('plugin/web/dist', { recursive: true, force: true });
 // All fonts come from this computer. Xiaolai (12 MB, Chinese) is left out, so those characters use a system font.
 // Liberation is left out too, because its licence is unclear.
 let removed = 0;
@@ -19,13 +19,13 @@ const localFonts = { name: 'local-fonts', setup: (b) => b.onLoad({ filter: /@exc
 const { metafile } = await build({
   metafile: true,
   plugins: [localFonts],
-  entryPoints: ['web/src/main.jsx'], outdir: 'web/dist', bundle: true, splitting: true, format: 'esm', minify: true,
+  entryPoints: ['web/src/main.jsx'], outdir: 'plugin/web/dist', bundle: true, splitting: true, format: 'esm', minify: true,
   jsx: 'automatic', conditions: ['production'], define: { 'process.env.NODE_ENV': '"production"', 'process.env.IS_PREACT': '"false"' },
   loader: { '.woff2': 'file' }, legalComments: 'linked', logLevel: 'info',
 });
 if (removed < 1001) throw new Error('Excalidraw changed how it lists fonts. Check localFonts in web/build.mjs.');
-cpSync('web/src/assets.js', 'web/dist/assets.js');
-cpSync('node_modules/@excalidraw/excalidraw/dist/prod/fonts', 'web/dist/fonts', { recursive: true, filter: (f) => !/Xiaolai|Liberation/.test(f) });
+cpSync('web/src/assets.js', 'plugin/web/dist/assets.js');
+cpSync('node_modules/@excalidraw/excalidraw/dist/prod/fonts', 'plugin/web/dist/fonts', { recursive: true, filter: (f) => !/Xiaolai|Liberation/.test(f) });
 
 // Everything in the bundle is someone's work. Keep each licence beside it.
 const packages = new Set(Object.values(metafile.outputs).flatMap((o) => Object.keys(o.inputs)).map((f) => f.match(/^.*node_modules\/(?:@[^/]+\/)?[^/]+(?=\/)/)?.[0]).filter(Boolean));
@@ -40,4 +40,4 @@ const notices = [...packages].sort().map((dir) => {
 });
 const fonts = readdirSync('web/licenses').filter((f) => f.startsWith('font-')).map((f) => `Font: ${f.slice(5, -4)}\n\n${kept(f)}`);
 fonts.push('Font: Excalifont\n\nCopyright (c) 2024 by Excalidraw. It is part of the @excalidraw/excalidraw package.');
-writeFileSync('web/dist/THIRD_PARTY_LICENSES.txt', ['The files in this folder include the work below.', ...notices, ...fonts].join(`\n\n${'-'.repeat(72)}\n\n`) + '\n');
+writeFileSync('plugin/web/dist/THIRD_PARTY_LICENSES.txt', ['The files in this folder include the work below.', ...notices, ...fonts].join(`\n\n${'-'.repeat(72)}\n\n`) + '\n');
