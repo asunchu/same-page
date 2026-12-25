@@ -109,6 +109,20 @@ class Board(unittest.TestCase):
         self.assertEqual([False, True], [got[2]["isError"], got[3]["isError"]])
 
 
+class Ids(unittest.TestCase):
+    def test_codex_sessions_from_the_same_minute_stay_apart(self):
+        a, b = "01a2aa90-9a1b-79f1-bd79-9c8b383d4759", "01a2aa90-9b2c-7abc-8d79-1c2b383d4751"
+        for name in (a, b):
+            sp.draw(name, {"say": "Hello.", "items": [A]})
+        self.assertNotEqual(sp.short_id(a), sp.short_id(b))
+        self.assertEqual([a, b], [sp.full_id(sp.short_id(x)) for x in (a, b)])
+
+    def test_claude_ids_stay_short(self):
+        c = "be5b6b74-4486-495a-a2b4-a3428aaf9f24"
+        sp.draw(c, {"say": "Hello.", "items": [A]})
+        self.assertEqual("be5b6b74", sp.short_id(c)); self.assertEqual(c, sp.full_id("be5b6b74"))
+
+
 class Link(unittest.TestCase):
     """The link goes out only when this account's own server holds the port."""
     def first_draw(self, handler, name):

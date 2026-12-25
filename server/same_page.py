@@ -298,16 +298,19 @@ def cells_called(b, level, names):
 
 
 def full_id(board):
-    """The hook gives the agent the first part of a long session id. Its lock file has the full one."""
-    if re.fullmatch(r"[0-9a-f]{8}", board) and not (STORE / f"{board}.json").exists():
-        found = sorted(STORE.glob(f".{board}-*.lock"), key=lambda p: p.stat().st_mtime)
+    """The hook gives the agent a short piece of a long session id. Its lock file has the full one."""
+    if re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{12}", board) and not (STORE / f"{board}.json").exists():
+        found = sorted(STORE.glob(f".{board}-*.lock" if len(board) == 8 else f".*-{board}.lock"), key=lambda p: p.stat().st_mtime)
         if found:
             return found[-1].name[1:-len(".lock")]
     return board
 
 
 def short_id(board):
-    return board[:8] if re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", board) else board
+    """Claude Code ids are random from the start. Codex ids start with the time, so use their random end."""
+    if m := re.fullmatch(r"([0-9a-f]{8})-[0-9a-f]{4}-([0-9a-f])[0-9a-f]{3}-[0-9a-f]{4}-([0-9a-f]{12})", board):
+        return m[1] if m[2] == "4" else m[3]
+    return board
 
 
 def draw(board, args):
@@ -649,6 +652,7 @@ DRAW = {
                    "One call per message is enough. Positions are automatic, except in a sketch.\n"
                    "Example: form workflow, items \"order: Order arrives\\npack: Pack the box | by 3pm\\nlate: Van leaves early | problem\", "
                    "links \"order > pack > late\\nlate > order: try again\"",
+    "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},   # it only draws on the person's own board
     "inputSchema": {"type": "object", "required": ["say"], "properties": {
         "board": {**STR, "description": "The board id given for this conversation. Leave out if none was given."},
         "say": {**STR, "description": "What this change shows, in under 10 words."},

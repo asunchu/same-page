@@ -1,0 +1,17 @@
+{
+  "name": "same-page",
+  "version": "0.1.1",
+  "description": "One picture that grows beside the conversation while you and the agent talk.",
+  "license": "MIT",
+  "homepage": "https://github.com/asunchu/same-page",
+  "mcpServers": {
+    "board": { "command": "python3", "args": ["./server/same_page.py"], "cwd": "." }
+  },
+  "interface": {
+    "displayName": "Same Page",
+    "shortDescription": "You talk, and the agent draws",
+    "longDescription": "One shared picture grows beside the conversation, so the replies stay short.",
+    "developerName": "asunchu",
+    "category": "Productivity"
+  }
+}

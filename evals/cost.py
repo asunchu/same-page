@@ -32,6 +32,8 @@ if __name__ == "__main__":
         without, with_ = total([j.result() for j in jobs[True]]), total(good)
     print(f"average conversation, {o.suite}, {o.model}\n{'':24}{'without':>12}{'with':>12}{'change':>10}")
     for k in without:
+        if "USD" in k and not with_[k]:   # Codex reports tokens, not prices
+            continue
         x, y = without[k], with_[k]
         f = "{:12.3f}" if "USD" in k else "{:12,.0f}" if x + y > 200 else "{:12.1f}"
         print(f"{k:24}{f.format(x)}{f.format(y)}{(y / x - 1) * 100 if x else 0:+9.0f}%")

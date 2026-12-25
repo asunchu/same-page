@@ -3,20 +3,22 @@
 
   python3 evals/run.py practice                       score the practice conversations
   python3 evals/run.py held_back --plugin DIR         score another copy of the plugin
+  python3 evals/run.py practice --model codex:gpt-6.3-astra:medium     score Codex. See codex.py
   options: --case ID  --runs N  --model NAME  --jobs N  --label TEXT
 
-Every conversation uses your own Claude account, so it counts against your usage.
+Every conversation uses your own Claude account, or your Codex login,, so it counts against your usage.
 Results go to evals/runs/. Lower-level detail for each turn is in the same file.
 """
-import argparse, json, os, queue, re, shutil, statistics as st, subprocess, sys, tempfile, threading, time, uuid
+import argparse, json, os, queue, random, re, shutil, statistics as st, subprocess, sys, tempfile, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from codex import Codex
 
 HERE = Path(__file__).resolve().parent
 WEIGHTS = {"timing": .25, "form": .20, "facts": .20, "short": .15, "speed": .15, "continuity": .05}
 MEANING = {"timing": "draws when it should, and only then", "form": "picks a fitting kind of picture", "facts": "shows what the person said",
            "short": "keeps spoken replies short", "speed": "draws quickly", "continuity": "builds on the picture and keeps the person's edits"}
-ports = iter(range(8960, 9900))
+ports = iter(range(random.randrange(20000, 40000), 49000))   # two runs at once must not share pages
 lock = threading.Lock()
 
 
@@ -33,27 +35,66 @@ def load_server(plugin):
     return mod
 
 
+class Claude:
+    """One warm Claude Code process, like a real session."""
+    def __init__(self, plugin, model, env, cwd, bare):
+        self.id, self.cost, self.used = str(uuid.uuid4()), 0, {}
+        for k in [k for k in env if k.startswith("CLAUDE") and k not in ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN")]:
+            env.pop(k)
+        cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", *([] if bare else ["--plugin-dir", str(plugin)]),
+               "--setting-sources", "", "--session-id", self.id, "--no-session-persistence", "--model", model,
+               "--allowedTools", "mcp__plugin_same-page_board__draw,mcp__plugin_same-page_board__look"]
+        self.p = subprocess.Popen(cmd, cwd=cwd, env=env, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.lines = queue.Queue()
+        threading.Thread(target=lambda: ([self.lines.put((time.time(), l)) for l in self.p.stdout], self.lines.put((time.time(), None))), daemon=True).start()
+
+    def say(self, text):
+        start = time.time()
+        self.p.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n")
+        self.p.stdin.flush()
+        words, drew, drew_at, tools, errors, pending = [], 0, None, [], [], {}
+        while True:
+            at, line = self.lines.get(timeout=240)
+            if line is None:
+                raise RuntimeError("claude stopped: " + self.p.stderr.read()[-400:])
+            m = json.loads(line)
+            msg = m.get("message")
+            for b in (msg.get("content") if isinstance(msg, dict) else None) or []:
+                if not isinstance(b, dict):
+                    continue
+                if m["type"] == "assistant" and b["type"] == "text":
+                    words.append(b["text"])
+                if b["type"] == "tool_use":
+                    tools.append(b["name"].split("__")[-1]); pending[b["id"]] = b["name"]
+                if b["type"] == "tool_result" and pending.get(b["tool_use_id"], "").endswith("__draw"):
+                    if b.get("is_error"):
+                        errors.append(json.dumps(b["content"])[:300])
+                    else:
+                        drew += 1; drew_at = drew_at or at - start
+            if m["type"] == "result":
+                self.cost, self.used = m.get("total_cost_usd", self.cost), m.get("modelUsage", self.used)
+                return words, drew, drew_at, tools, errors
+
+    def stop(self):
+        self.p.stdin.close()
+        try:
+            self.p.wait(10)
+        except subprocess.TimeoutExpired:
+            self.p.kill()
+
+
 def talk(case, plugin, model, bare=False):
-    """One conversation in one warm Claude Code process, like a real session."""
-    sp, sid, tmp = load_server(plugin), str(uuid.uuid4()), Path(tempfile.mkdtemp(prefix="same-page-eval-"))
+    """One conversation. A model name that starts with codex uses Codex, and any other uses Claude Code."""
+    sp, tmp = load_server(plugin), Path(tempfile.mkdtemp(prefix="same-page-eval-"))
     sp.STORE = tmp / "boards"
     with lock:
         port = next(ports)
     (tmp / "work").mkdir()
     env = {**os.environ, "SAME_PAGE_DIR": str(sp.STORE), "SAME_PAGE_PORT": str(port)}
-    for k in [k for k in env if k.startswith("CLAUDE") and k not in ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN")]:
-        env.pop(k)
-    cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--plugin-dir", str(plugin),
-           "--setting-sources", "", "--session-id", sid, "--no-session-persistence", "--model", model,
-           "--allowedTools", "mcp__plugin_same-page_board__draw,mcp__plugin_same-page_board__look"]
-    if bare:   # the same talk without Same Page, to see what it adds
-        del cmd[cmd.index("--plugin-dir"):cmd.index("--plugin-dir") + 2]
-    p = subprocess.Popen(cmd, cwd=tmp / "work", env=env, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    lines = queue.Queue()
-    threading.Thread(target=lambda: ([lines.put((time.time(), l)) for l in p.stdout], lines.put((time.time(), None))), daemon=True).start()
-    turns, cost, edits, used = [], 0, [], {}
-    count = lambda: sp_state(sp, sid)[0]
+    turns, edits, agent = [], [], None
     try:
+        agent = (Codex if model.startswith("codex") else Claude)(plugin, model, env, tmp / "work", bare)
+        sid = agent.id
         for t in case["turns"]:
             if e := t.get("edit"):
                 board = sp_state(sp, sid)[1]
@@ -61,32 +102,8 @@ def talk(case, plugin, model, bare=False):
                 if hit:
                     sp.edit(sid, {"level": board["cards"][hit]["in"], "texts": {hit: e["to"]}})
                     edits.append((hit, e["to"]))
-            before = sp_state(sp, sid)[1]
-            start = time.time()
-            p.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": t["say"]}}) + "\n")
-            p.stdin.flush()
-            words, drew, drew_at, tools, errors, pending = [], 0, None, [], [], {}
-            while True:
-                at, line = lines.get(timeout=240)
-                if line is None:
-                    raise RuntimeError("claude stopped: " + p.stderr.read()[-400:])
-                m = json.loads(line)
-                msg = m.get("message")
-                for b in (msg.get("content") if isinstance(msg, dict) else None) or []:
-                    if not isinstance(b, dict):
-                        continue
-                    if m["type"] == "assistant" and b["type"] == "text":
-                        words.append(b["text"])
-                    if b["type"] == "tool_use":
-                        tools.append(b["name"].split("__")[-1]); pending[b["id"]] = b["name"]
-                    if b["type"] == "tool_result" and pending.get(b["tool_use_id"], "").endswith("__draw"):
-                        if b.get("is_error"):
-                            errors.append(json.dumps(b["content"])[:300])
-                        else:
-                            drew += 1; drew_at = drew_at or at - start
-                if m["type"] == "result":
-                    cost, used = m.get("total_cost_usd", cost), m.get("modelUsage", used)
-                    break
+            before, start = sp_state(sp, sid)[1], time.time()
+            words, drew, drew_at, tools, errors = agent.say(t["say"])
             after = sp_state(sp, sid)[1]
             turns.append({"say": t["say"], "want_draw": t["draw"], "want_forms": t.get("forms"), "drew": drew, "draw_seconds": drew_at and round(drew_at, 1),
                           "total_seconds": round(time.time() - start, 1), "tools": tools, "errors": errors, "reply": "\n".join(words),
@@ -95,13 +112,10 @@ def talk(case, plugin, model, bare=False):
                           "kept": not before["cards"] or bool(set(before["cards"]) & set(after["cards"])), "board": sp.outline(after)})
         final = sp_state(sp, sid)[1]
         kept = [final["cards"].get(i, {}).get("text") == to for i, to in edits]
-        return {"turns": turns, "edits_kept": kept, "final": sp.outline(final), "cost": cost, "used": used}
+        return {"turns": turns, "edits_kept": kept, "final": sp.outline(final), "cost": agent.cost, "used": agent.used}
     finally:
-        p.stdin.close()
-        try:
-            p.wait(10)
-        except subprocess.TimeoutExpired:
-            p.kill()
+        if agent:
+            agent.stop()
         shutil.rmtree(tmp, ignore_errors=True)
 
 
