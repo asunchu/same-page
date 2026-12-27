@@ -1,10 +1,13 @@
 """Run: python3 -m unittest discover tests"""
-import json, os, subprocess, sys, tempfile, threading, time, unittest
+import io, contextlib, json, os, subprocess, sys, tempfile, threading, time, unittest
 from pathlib import Path
 
 os.environ["SAME_PAGE_DIR"] = tempfile.mkdtemp()
-sys.path.insert(0, str(Path(__file__).parent.parent / "server"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "plugin" / "server"))
 import same_page as sp
+from unittest import mock
+
+sp.START = .1   # most tests have no page to wait for
 
 A, B = {"id": "a", "text": "A"}, {"id": "b", "text": "B"}
 
@@ -109,41 +112,95 @@ class Board(unittest.TestCase):
         self.assertEqual([False, True], [got[2]["isError"], got[3]["isError"]])
 
 
+class Ids(unittest.TestCase):
+    def test_codex_sessions_from_the_same_minute_stay_apart(self):
+        a, b = "01a2aa90-9a1b-79f1-bd79-9c8b383d4759", "01a2aa90-9b2c-7abc-8d79-1c2b383d4751"
+        for name in (a, b):
+            sp.draw(name, {"say": "Hello.", "items": [A]})
+        self.assertNotEqual(sp.short_id(a), sp.short_id(b))
+        self.assertEqual([a, b], [sp.full_id(sp.short_id(x)) for x in (a, b)])
+
+    def test_claude_ids_stay_short(self):
+        c = "be5b6b74-4486-495a-a2b4-a3428aaf9f24"
+        sp.draw(c, {"say": "Hello.", "items": [A]})
+        self.assertEqual("be5b6b74", sp.short_id(c)); self.assertEqual(c, sp.full_id("be5b6b74"))
+
+
 class Link(unittest.TestCase):
-    """The link goes out only when this account's own server holds the port."""
-    def first_draw(self, handler, name):
-        server = sp.Server(("127.0.0.1", 0), handler)
-        old, sp.PORT = sp.PORT, server.server_port
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+    """The link goes out only for a page that this account serves."""
+    def first_draw(self, name, handler=None, ours=False):
+        fake = sp.Server(("127.0.0.1", 0), handler or sp.Page)
+        old, sp.PORT, sp.START = sp.PORT, fake.server_port, 2.0
+        threading.Thread(target=fake.serve_forever, daemon=True).start()
+        if ours:
+            threading.Thread(target=sp.host_page, daemon=True).start()
         try:
-            return sp.draw(name, {"say": "Hello.", "items": [A]})
+            return sp.draw(name, {"say": "Hello.", "items": [A]}), fake.server_port
         finally:
-            sp.PORT = old
+            sp.PORT, sp.START = old, .1
+            fake.shutdown(); fake.server_close()
+
+    def test_every_draw_and_every_message_gives_the_link(self):
+        server = sp.Server(("127.0.0.1", 0), sp.Page)
+        old, sp.PORT, sp.START = sp.PORT, server.server_port, 2.0
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        def remind(board):
+            event = io.StringIO(json.dumps({"session_id": board, "hook_event_name": "UserPromptSubmit"}))
+            with mock.patch("sys.stdin", event), contextlib.redirect_stdout(io.StringIO()) as out:
+                sp.hook()
+            return out.getvalue()
+
+        try:
+            self.assertNotIn("/b/", remind("again"))   # no picture yet
+            for n in range(3):
+                self.assertIn(f":{sp.PORT}/b/again", sp.draw("again", {"say": "Hello.", "items": f"c{n}: Card {n}"}))
+            self.assertIn(f":{sp.PORT}/b/again", remind("again"))
+        finally:
+            sp.PORT, sp.START = old, .1
             server.shutdown(); server.server_close()
 
-    def test_own_server_gives_the_link(self):
-        self.assertIn("/b/mine", self.first_draw(sp.Page, "mine"))
+    class Old(sp.Page):
+        def do_GET(self):
+            self.send(404, {"error": "not found"})
 
-    def test_slow_server_cannot_hold_up_the_board(self):
-        class Slow(sp.Page):
-            def do_GET(self):
-                for _ in range(60):
-                    try:
-                        self.wfile.write(b"H"); time.sleep(.1)
-                    except OSError:
-                        return
-        start = time.monotonic()
-        self.assertNotIn("/b/slow", self.first_draw(Slow, "slow"))
-        self.assertLess(time.monotonic() - start, 4)
+    class Slow(sp.Page):
+        def do_GET(self):
+            for _ in range(60):
+                try:
+                    self.wfile.write(b"H"); time.sleep(.1)
+                except OSError:
+                    return
+
+    def test_own_server_gives_the_link(self):
+        out, port = self.first_draw("mine")
+        self.assertIn(f":{port}/b/mine", out)
 
     def test_other_server_does_not_get_the_link(self):
-        class Fake(sp.Page):
-            def do_GET(self):
-                self.send(200, b"0" * 64, "text/plain")
-        out = self.first_draw(Fake, "fake")
-        self.assertNotIn("/b/fake", out)
-        self.assertIn("port", out)
+        self.assertNotIn("/b/fake", self.first_draw("fake", self.Old)[0])
 
+    def test_slow_server_cannot_hold_up_the_board(self):
+        start = time.monotonic()
+        self.assertNotIn("/b/slow", self.first_draw("slow", self.Slow)[0])
+        self.assertLess(time.monotonic() - start, 4)
+
+    def test_moves_past_an_older_version(self):
+        out, port = self.first_draw("past", self.Old, ours=True)
+        self.assertIn("/b/past", out)
+        self.assertNotIn(f":{port}/", out)
+
+
+class Package(unittest.TestCase):
+    """Codex copies the whole plugin folder, then reads all of it each time it lists hooks. A large folder once took a minute,
+    and Codex voice gave up waiting."""
+    def test_an_install_takes_only_the_plugin(self):
+        repo = Path(__file__).resolve().parent.parent
+        source = json.loads((repo / ".claude-plugin" / "marketplace.json").read_text())["plugins"][0]["source"]
+        folder = (repo / source).resolve()
+        self.assertNotEqual(folder, repo, "an install would copy the whole project, with node_modules and worktrees")
+        self.assertEqual({f.name for f in folder.iterdir()} - {".DS_Store"},
+                         {".claude-plugin", ".codex-plugin", "LICENSE", "hooks", "instructions.md", "reminder.md", "server", "web"})
+        self.assertLess(sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()), 15e6)
 
 if __name__ == "__main__":
     unittest.main()

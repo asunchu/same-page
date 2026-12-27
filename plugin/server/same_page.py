@@ -298,16 +298,19 @@ def cells_called(b, level, names):
 
 
 def full_id(board):
-    """The hook gives the agent the first part of a long session id. Its lock file has the full one."""
-    if re.fullmatch(r"[0-9a-f]{8}", board) and not (STORE / f"{board}.json").exists():
-        found = sorted(STORE.glob(f".{board}-*.lock"), key=lambda p: p.stat().st_mtime)
+    """The hook gives the agent a short piece of a long session id. Its lock file has the full one."""
+    if re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{12}", board) and not (STORE / f"{board}.json").exists():
+        found = sorted(STORE.glob(f".{board}-*.lock" if len(board) == 8 else f".*-{board}.lock"), key=lambda p: p.stat().st_mtime)
         if found:
             return found[-1].name[1:-len(".lock")]
     return board
 
 
 def short_id(board):
-    return board[:8] if re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", board) else board
+    """Claude Code ids are random from the start. Codex ids start with the time, so use their random end."""
+    if m := re.fullmatch(r"([0-9a-f]{8})-[0-9a-f]{4}-([0-9a-f])[0-9a-f]{3}-[0-9a-f]{4}-([0-9a-f]{12})", board):
+        return m[1] if m[2] == "4" else m[3]
+    return board
 
 
 def draw(board, args):
@@ -406,10 +409,12 @@ def draw(board, args):
             reply.append(f"This level now has {n} cards, which is crowded. Next time, group related cards inside one card.")
         if edits:
             reply.append("The person changed the board since your last look:\n- " + "\n- ".join(edits))
-    if first:   # after the save, so that nothing on the port can hold up the board
-        reply.insert(1, f"The page is new: {url(board)} Open it beside the conversation now, or give the person the link once." if page_is_ours() else
-                     f"The board is saved, but its page cannot be shown: another program, or an older Same Page, is using port {PORT}. "
-                     "Tell the person once. Closing that program, or setting SAME_PAGE_PORT to another number, fixes it.")
+    # after the save, so that nothing on the port can hold up the board
+    if port := our_port(None if first else .5):
+        reply.insert(1, f"Picture: {url(board, port)} End your reply with this link." + (" The page is new, so also open it beside the conversation now if you can." if first else ""))
+    elif first:
+        reply.insert(1, f"The board is saved, but its page cannot be shown: other programs are using port {PORT} and the ones after it. "
+                     "Tell the person once. Setting SAME_PAGE_PORT to another number fixes it.")
     return "\n".join(reply)
 
 
@@ -514,11 +519,15 @@ def read(board, clear=True):
         return out
 
 
-def url(board):
-    return f"http://127.0.0.1:{PORT}/b/{board}"
+START = 2.0   # seconds to wait for the page to answer
+PORTS = 10   # an older version, or another program, may hold the first ports
 
 
-def proof(nonce):
+def url(board, port):
+    return f"http://127.0.0.1:{port}/b/{board}"
+
+
+def proof(port, nonce):
     """Only this account can read the secret, so only its own page server can answer correctly."""
     path = STORE / ".secret"
     with contextlib.suppress(FileExistsError):
@@ -529,30 +538,31 @@ def proof(nonce):
             os.link(tmp, path)   # the first process wins, and nobody reads a half-written file
         finally:
             tmp.unlink()
-    return hmac.new(path.read_text().encode(), f"{PORT}:{nonce}".encode(), hashlib.sha256).hexdigest()
+    return hmac.new(path.read_text().encode(), f"{port}:{nonce}".encode(), hashlib.sha256).hexdigest()
 
 
-def page_is_ours(limit=2.0):
-    """Another program or account may hold the port. A board's address is its key, so check before giving it out.
+def our_port(limit=None):
+    """The port where this account's own page answers, or None. A board's address is its key, so check before giving it out.
     The check runs aside, because a hostile program could answer one byte at a time and never finish."""
-    end, found = time.monotonic() + limit, threading.Event()
+    end, found = time.monotonic() + (limit or START), {}
 
-    def ask():
+    def ask(port):
         while time.monotonic() < end:
             nonce = secrets.token_hex(16)
             try:
-                with contextlib.closing(http.client.HTTPConnection("127.0.0.1", PORT, timeout=1)) as c:
+                with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=1)) as c:
                     c.request("GET", f"/hello?n={nonce}")
-                    if hmac.compare_digest(c.getresponse().read(200), proof(nonce).encode()):
-                        found.set()
+                    if hmac.compare_digest(c.getresponse().read(200), proof(port, nonce).encode()):
+                        found[port] = True
                     return
             except (OSError, http.client.HTTPException):
                 time.sleep(.1)   # the page may still be starting
 
-    t = threading.Thread(target=ask, daemon=True)
-    t.start()
-    t.join(limit)
-    return found.is_set()
+    for port in range(PORT, PORT + PORTS):
+        threading.Thread(target=ask, args=(port,), daemon=True).start()
+    while not found and time.monotonic() < end:
+        time.sleep(.02)
+    return min(list(found), default=None)
 
 
 # ---------- Web page ----------
@@ -587,7 +597,7 @@ class Page(BaseHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         try:
             if path == "/hello" and re.fullmatch(r"n=[0-9a-f]{32}", query):
-                return self.send(200, proof(query[2:]).encode(), "text/plain")
+                return self.send(200, proof(self.server.server_port, query[2:]).encode(), "text/plain")
             if re.fullmatch(r"/b/[A-Za-z0-9_-]{1,80}", path):
                 return self.send(200, (WEB / "index.html").read_bytes(), TYPES[".html"])
             if m := re.fullmatch(r"/api/([A-Za-z0-9_-]{1,80})", path):
@@ -630,14 +640,19 @@ class Server(ThreadingHTTPServer):
 
 
 def host_page(wait=True):
-    """Several sessions share one port. If the session that owns it ends, another takes over."""
+    """Several sessions share one page. If the session that serves it ends, another takes over.
+    When something else holds the port, use the next free one."""
     while True:
-        try:
-            Server(("127.0.0.1", PORT), Page).serve_forever()
-        except OSError:
-            if not wait:
-                raise
-            time.sleep(2)
+        if our_port(.5) is None:
+            for port in range(PORT, PORT + PORTS):
+                with contextlib.suppress(OSError):
+                    server = Server(("127.0.0.1", port), Page)
+                    if not wait:
+                        print(f"Boards: http://127.0.0.1:{port}/b/NAME", flush=True)
+                    server.serve_forever()
+        if not wait:
+            sys.exit("Same Page is already running, or no port is free.")
+        time.sleep(2)
 
 
 # ---------- MCP ----------
@@ -649,13 +664,14 @@ DRAW = {
                    "One call per message is enough. Positions are automatic, except in a sketch.\n"
                    "Example: form workflow, items \"order: Order arrives\\npack: Pack the box | by 3pm\\nlate: Van leaves early | problem\", "
                    "links \"order > pack > late\\nlate > order: try again\"",
+    "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},   # it only draws on the person's own board
     "inputSchema": {"type": "object", "required": ["say"], "properties": {
         "board": {**STR, "description": "The board id given for this conversation. Leave out if none was given."},
         "say": {**STR, "description": "What this change shows, in under 10 words."},
         "title": {**STR, "description": "Short name, only when a picture starts."},
         "form": {"type": "string", "enum": list(FORMS), "description":
                  "map: ideas, needs, problems and how they relate; use it when unsure. workflow: steps, choices or causes in order. "
-                 "architecture: parts of a system, with lane as the layer. "
+                 "architecture: parts of a software or technical system and how they connect, with lane as the layer. "
                  "sequence: who sends what to whom, with links as messages in order. compare: options side by side. "
                  "timeline: events or phases in order, with lane as the date or phase. chart: only to compare real numbers, one for every card; a plan with some prices is a map. "
                  "screen: a small working mock-up of an app or page, using html. sketch: a rough room, layout or shape, using shapes. "
@@ -699,7 +715,7 @@ def mcp():
         method, params, reply = msg["method"], msg.get("params") or {}, None
         if method == "initialize":
             reply = {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
-                     "serverInfo": {"name": "same-page", "version": "0.1.1"}, "instructions": (ROOT / "instructions.md").read_text()}
+                     "serverInfo": {"name": "same-page", "version": "0.2.2"}, "instructions": (ROOT / "instructions.md").read_text()}
         elif method == "tools/list":
             reply = {"tools": [DRAW, READ]}
         elif method == "ping":
@@ -730,8 +746,10 @@ def hook():
         reminder = (ROOT / "reminder.md").read_text().strip()
         # The agent already knows what it drew. Send the board again only when the person changed it.
         with store(board) as data:
-            changed = bool(data["edits"])
-        out = f"{reminder} Board id: {short_id(board)}" + (f"\n{read(board)}" if changed else "")
+            changed, drawn = bool(data["edits"]), data["count"]
+        port = drawn and our_port(.3)
+        link = f" Picture: {url(board, port)} End your reply with this link, even if you do not draw." if port else ""
+        out = f"{reminder} Board id: {short_id(board)}{link}" + (f"\n{read(board)}" if changed else "")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": name, "additionalContext": out[:9000]}}))
 
 
@@ -741,7 +759,6 @@ if __name__ == "__main__":
     if mode == "hook":
         hook()
     elif mode == "serve":
-        print(f"Boards: http://127.0.0.1:{PORT}/b/NAME", flush=True)
         host_page(wait=False)
     elif mode == "mcp":
         mcp()

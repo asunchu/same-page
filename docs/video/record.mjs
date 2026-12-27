@@ -21,7 +21,7 @@ const freePort = () => new Promise((done) => { const s = createServer().listen(0
 
 // ---------- The real server, with its own port and an empty folder ----------
 const port = await freePort();
-const server = spawn('python3', [join(ROOT, 'server', 'same_page.py')], { env: { ...process.env, SAME_PAGE_DIR: join(work, 'boards'), SAME_PAGE_PORT: String(port) }, stdio: ['pipe', 'pipe', 'inherit'] });
+const server = spawn('python3', [join(ROOT, 'plugin', 'server', 'same_page.py')], { env: { ...process.env, SAME_PAGE_DIR: join(work, 'boards'), SAME_PAGE_PORT: String(port) }, stdio: ['pipe', 'pipe', 'inherit'] });
 const waiting = new Map();
 createInterface({ input: server.stdout }).on('line', (l) => { const m = JSON.parse(l); waiting.get(m.id)?.(m); waiting.delete(m.id); });
 let calls = 0;
