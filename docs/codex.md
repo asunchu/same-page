@@ -1,8 +1,8 @@
-# Same Page in Codex (not released yet)
+# Same Page in Codex
 
 ## Install
 
-1. Run `codex plugin marketplace add /path/to/this/folder`.
+1. Run `codex plugin marketplace add asunchu/same-page`.
 2. Run `codex plugin add same-page@same-page`.
 3. Start `codex`.
 4. Type `/hooks`.
