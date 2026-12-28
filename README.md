@@ -75,7 +75,11 @@ On Sonnet that is about 325,000 tokens for the conversation. About 303,000 of th
 
 This used seven conversations, once each. A model reads the board as text, so it does not prove that a person finds the board easier.
 
+**The link to the picture.** Once there is a picture, every reply must end with a link that opens it. The evaluations open each link and check that it holds this conversation's board. On 28 December 2026, all 31 practice replies passed with Claude Code, and all 31 with Codex. Version 0.1.1 passed 0 of 4. This score stays out of the total, so older totals still compare.
+
 ## What is not done
+
+- **Opening by itself.** The agent is asked to open the first picture beside the conversation. The evaluations cannot see if an app does that, or if it opens the link inside the app.
 
 - **Voice calls.** Many turns in a voice call are answered by the voice assistant and never reach the session, so the board misses them. Hooks on voice turns have not been tested.
 - **Other agents.** Claude Code and Codex are tested. See [Same Page in Codex](docs/codex.md). The board is a standard MCP server, so others should be able to use it. [The research notes](docs/research.md) say what each one allows.
@@ -97,8 +101,8 @@ This used seven conversations, once each. A model reads the board as text, so it
 | `plugin/server/same_page.py` | The board, the MCP server, the page server and the hooks. Python only. |
 | `plugin/instructions.md`, `plugin/reminder.md` | What the agent is told at the start, and with each message. |
 | `web/` | The page. `npm install` and `npm run build` rebuild it. The built copy is in `plugin/web/dist`. |
-| `evals/run.py`, `evals/codex.py` | Score conversations with Claude Code or Codex. |
-| `evals/climb.py` | Compares copies of the plugin and says if one is really better. |
+| `evals/run.py`, `evals/codex.py` | Score conversations with Claude Code or Codex, including the link in each reply. |
+| `evals/climb.py` | Compares copies of the plugin and says if one is really better. A copy that loses links never wins. |
 | `evals/cost.py` | Compares tokens, price and time with and without Same Page. |
 | `evals/where.py` | The "wait, where are we?" test. |
 | `docs/video/` | The demo video. `npm install` and `npm run record` there rebuild it. |

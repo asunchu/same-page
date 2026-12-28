@@ -6,10 +6,10 @@
   python3 evals/run.py practice --model codex:gpt-6.3-astra:medium     score Codex. See codex.py
   options: --case ID  --runs N  --model NAME  --jobs N  --label TEXT
 
-Every conversation uses your own Claude account, or your Codex login,, so it counts against your usage.
+Every conversation uses your own Claude account, or your Codex login, so it counts against your usage.
 Results go to evals/runs/. Lower-level detail for each turn is in the same file.
 """
-import argparse, json, os, queue, random, re, shutil, statistics as st, subprocess, sys, tempfile, threading, time, uuid
+import argparse, json, os, queue, random, re, shutil, statistics as st, subprocess, sys, tempfile, threading, time, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from codex import Codex
@@ -23,9 +23,36 @@ def spoken(reply):
     return len(LINK.sub("", reply).split())
 
 
+def link_state(reply, board, count):
+    """Can the person open this conversation's picture from the end of this reply? count is how many changes the board holds.
+    The page answers for any name, even a wrong one with an empty board, so compare what it holds."""
+    found = list(LINK.finditer(reply))
+    if not count:
+        return "no picture yet" if found else None
+    if not found:
+        return "missing"
+    if not LINK.search(reply.strip().splitlines()[-1]):
+        return "not last"
+    port, name = re.search(r":(\d+)/b/([A-Za-z0-9_-]+)", found[-1][0]).groups()
+    if name != board:
+        return "wrong picture"
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/b/{name}", timeout=5), urllib.request.urlopen(f"http://127.0.0.1:{port}/api/{name}", timeout=5) as held:
+            return "good" if json.load(held)["count"] == count else "wrong picture"
+    except (OSError, ValueError):
+        return "does not open"
+
+
+def link_score(turns):
+    """The share of replies with a good link, among those that need one. It stays out of the total, so older totals still compare."""
+    marks = [t["link"] == "good" for t in turns if t["link"]]
+    return st.mean(marks) if marks else 1
+
+
 WEIGHTS = {"timing": .25, "form": .20, "facts": .20, "short": .15, "speed": .15, "continuity": .05}
 MEANING = {"timing": "draws when it should, and only then", "form": "picks a fitting kind of picture", "facts": "shows what the person said",
            "short": "keeps spoken replies short", "speed": "draws quickly", "continuity": "builds on the picture and keeps the person's edits"}
+SCORES = ["total", *WEIGHTS, "link"]   # link: every reply ends with a link that opens the picture
 ports = iter(range(random.randrange(20000, 40000), 49000))   # two runs at once must not share pages
 lock = threading.Lock()
 
@@ -112,9 +139,9 @@ def talk(case, plugin, model, bare=False):
                     edits.append((hit, e["to"]))
             before, start = sp_state(sp, sid)[1], time.time()
             words, drew, drew_at, tools, errors = agent.say(t["say"])
-            after = sp_state(sp, sid)[1]
+            count, after = sp_state(sp, sid)
             turns.append({"say": t["say"], "want_draw": t["draw"], "want_forms": t.get("forms"), "drew": drew, "draw_seconds": drew_at and round(drew_at, 1),
-                          "total_seconds": round(time.time() - start, 1), "tools": tools, "errors": errors, "reply": "\n".join(words),
+                          "total_seconds": round(time.time() - start, 1), "tools": tools, "errors": errors, "reply": "\n".join(words), "link": link_state("\n".join(words), sid, count),
                           "form": after["levels"].get(after["view"], {}).get("form"), "new_cards": len(set(after["cards"]) - set(before["cards"])),
                           "want_changes": t.get("changes"), "changes": sorted({c.get("change") for c in after["cards"].values()} - {"", None}),
                           "kept": not before["cards"] or bool(set(before["cards"]) & set(after["cards"])), "board": sp.outline(after)})
@@ -163,7 +190,7 @@ def score(case, run):
         "speed": sum(ramp(t["draw_seconds"], 2, 10) for t in drawn) / len(must),
         "continuity": st.mean([t["kept"] for t in drawn[1:]] + run["edits_kept"] or [1]),
     }
-    return {**{k: round(float(v), 3) for k, v in parts.items()}, "total": round(sum(WEIGHTS[k] * parts[k] for k in WEIGHTS), 3)}
+    return {**{k: round(float(v), 3) for k, v in parts.items()}, "total": round(sum(WEIGHTS[k] * parts[k] for k in WEIGHTS), 3), "link": round(link_score(turns), 3)}
 
 
 def one(job):
@@ -184,7 +211,7 @@ def evaluate(suite, plugin, model="sonnet", runs=1, jobs=4, only=None):
     with ThreadPoolExecutor(jobs) as pool:
         results = list(pool.map(one, [(c, Path(plugin).resolve(), model) for c in cases for _ in range(runs)]))
     good = [r for r in results if "score" in r]
-    mean = {k: round(st.mean(r["score"][k] for r in good), 3) for k in ["total", *WEIGHTS]} if good else {}
+    mean = {k: round(st.mean(r["score"][k] for r in good), 3) for k in SCORES} if good else {}
     times = [t["draw_seconds"] for r in good for t in r["turns"] if t["draw_seconds"]]
     return {"suite": suite, "model": model, "mean": mean, "failed": len(results) - len(good), "median_draw_seconds": times and round(st.median(times), 1),
             "median_reply_words": good and st.median(spoken(t["reply"]) for r in good for t in r["turns"]),
@@ -193,12 +220,14 @@ def evaluate(suite, plugin, model="sonnet", runs=1, jobs=4, only=None):
 
 def show(out):
     print(f"\n{out['suite']} · {out['model']} · {out['cost_usd']} USD list price · failed runs: {out['failed']}")
-    print(f"{'conversation':20}" + "".join(f"{k:>11}" for k in ["total", *WEIGHTS]))
+    print(f"{'conversation':20}" + "".join(f"{k:>11}" for k in SCORES))
     for r in out["results"]:
-        print(f"{r['id']:20}" + ("".join(f"{r['score'][k]:11.2f}" for k in ["total", *WEIGHTS]) if "score" in r else "  " + r["error"][:120]))
+        print(f"{r['id']:20}" + ("".join(f"{r['score'][k]:11.2f}" for k in SCORES) if "score" in r else "  " + r["error"][:120]))
     if out["mean"]:
-        print(f"{'AVERAGE':20}" + "".join(f"{out['mean'][k]:11.2f}" for k in ["total", *WEIGHTS]))
+        print(f"{'AVERAGE':20}" + "".join(f"{out['mean'][k]:11.2f}" for k in SCORES))
     print(f"first drawing: {out['median_draw_seconds']} s (median)   reply: {out['median_reply_words']} words (median)")
+    turns = [(r["id"], n, t["link"]) for r in out["results"] if "score" in r for n, t in enumerate(r["turns"], 1) if t["link"]]
+    print(f"picture link: {sum(s == 'good' for *_, s in turns)} of {len(turns)} replies" + "".join(f"\n  {i}, message {n}: {s}" for i, n, s in turns if s != "good"))
 
 
 if __name__ == "__main__":
